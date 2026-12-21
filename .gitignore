@@ -22,3 +22,9 @@ local-data/
 /review.json
 /isolated.json
 /tables/
+
+/output/
+*.pptx
+*.pbix
+*.pbit
+*.docx

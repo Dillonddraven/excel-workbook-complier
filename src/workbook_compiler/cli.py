@@ -46,7 +46,7 @@ def _publish(path: Path, write: Callable[[Path], object]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Compile XLSX to an audit document and optional table projections"
+        description="Read XLSX or XLSM into an audit document and optional table projections"
     )
     parser.add_argument(
         "--version",
@@ -55,6 +55,19 @@ def main() -> int:
     )
     parser.add_argument("workbook", type=Path)
     parser.add_argument("--schema", type=Path)
+    parser.add_argument(
+        "--sheet",
+        action="append",
+        dest="sheets",
+        help="Include one worksheet. Repeat for more.",
+    )
+    parser.add_argument(
+        "--exclude-sheet",
+        action="append",
+        dest="exclude_sheets",
+        default=[],
+        help="Omit one worksheet. Repeat for more.",
+    )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--csv-dir", type=Path)
     parser.add_argument(
@@ -121,6 +134,8 @@ def main() -> int:
                 budget=budget,
                 trace=args.trace,
                 report=bool(args.report),
+                sheets=args.sheets,
+                exclude_sheets=args.exclude_sheets,
                 baseline=args.compare,
                 scenarios=args.scenarios,
                 strict_layout=args.strict_layout,
@@ -128,10 +143,22 @@ def main() -> int:
         else:
             schema = Schema.load(args.schema) if args.schema else None
             result = compile_workbook(
-                args.workbook, schema=schema, strict_layout=args.strict_layout
+                args.workbook,
+                schema=schema,
+                strict_layout=args.strict_layout,
+                sheets=args.sheets,
+                exclude_sheets=args.exclude_sheets,
             )
             if args.report:
-                baseline = compile_workbook(args.compare) if args.compare else None
+                baseline = (
+                    compile_workbook(
+                        args.compare,
+                        sheets=args.sheets,
+                        exclude_sheets=args.exclude_sheets,
+                    )
+                    if args.compare
+                    else None
+                )
                 scenarios = read_scenarios(args.scenarios) if args.scenarios else None
                 bundle = build_report(result, baseline=baseline, scenarios=scenarios)
                 write_report(bundle, args.report)

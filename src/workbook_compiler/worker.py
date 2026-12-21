@@ -1,10 +1,12 @@
 """Bounded POSIX subprocess. The worker sends an audit or plain text trace."""
 
+import json
 import math
 import os
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,6 +43,8 @@ def bounded_audit(
     budget: Budget = Budget(),
     strict_layout: bool = False,
     trace: str | None = None,
+    sheets: Sequence[str] | None = None,
+    exclude_sheets: Sequence[str] = (),
     report: bool = False,
     baseline: Path | None = None,
     scenarios: Path | None = None,
@@ -59,6 +63,7 @@ def bounded_audit(
         str(budget.output_bytes),
         str(budget.memory_bytes),
         "1" if strict_layout else "0",
+        json.dumps([sheets, exclude_sheets]),
     ]
     if report:
         if trace is not None:
@@ -116,7 +121,7 @@ def bounded_audit(
 def _worker() -> int:
     import resource
 
-    path, schema, cpu, output, memory, strict, *options = sys.argv[1:]
+    path, schema, cpu, output, memory, strict, selection, *options = sys.argv[1:]
     ceilings = {
         resource.RLIMIT_CPU: int(cpu),
         resource.RLIMIT_FSIZE: int(output),
@@ -132,15 +137,24 @@ def _worker() -> int:
     except (ValueError, OSError):
         return 4
     try:
+        sheets, exclude_sheets = json.loads(selection)
         res = compile_workbook(
             Path(path),
             schema=Schema.load(Path(schema)) if schema else None,
             strict_layout=strict == "1",
+            sheets=sheets,
+            exclude_sheets=exclude_sheets,
         )
         if options and options[0] == "report":
             from .report import _json, build_report, read_scenarios
 
-            baseline = compile_workbook(Path(options[1])) if options[1] else None
+            baseline = (
+                compile_workbook(
+                    Path(options[1]), sheets=sheets, exclude_sheets=exclude_sheets
+                )
+                if options[1]
+                else None
+            )
             scenarios = read_scenarios(Path(options[2])) if options[2] else None
             data = _json(
                 build_report(res, baseline=baseline, scenarios=scenarios)

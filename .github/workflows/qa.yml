@@ -20,7 +20,7 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: python -m pip install '.[dev,pandas]' build
+      - run: python -m pip install '.[dev,pandas,reports,report-tests]' build
       - run: python -m pip check
       - run: python -m pytest -q
       - run: python -m ruff check .
@@ -33,9 +33,14 @@ jobs:
         run: |
           python examples/property.py
           uwc demo-output/Parkview.xlsx --bounded --report demo-output/review --compare demo-output/Original.xlsx --scenarios demo-output/scenarios.json
+      - name: Check document imports and build the example PDF
+        run: |
+          python examples/report_demo.py
+          uwr check demo-output/briefing/plan.json
+          uwr build demo-output/briefing/plan.json --theme demo-output/briefing/navy.json --out demo-output/briefing/output
       - run: python -m build
       - name: Exercise isolated audit
         if: matrix.python == '3.12'
         run: |
-          docker build -t uwc-local:0.7.0 .
+          docker build -t uwc-local:0.8.0 .
           python -m evaluation.check_container

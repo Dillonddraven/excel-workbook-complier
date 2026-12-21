@@ -14,6 +14,8 @@ from .schema import Schema
 
 def signature(table: Table, schema: Schema) -> str:
     config = asdict(schema)
+    if config.get("block") is None:
+        config.pop("block", None)
     # Preserve the v0.1 signature for fields with the default exact comparison.
     for field in config["fields"]:
         if field["total_tolerance"] == "0":

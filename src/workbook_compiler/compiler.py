@@ -2,6 +2,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from .blocks import parse_block
 from .formulas import analyze_formulas
 from .ingest import Limits, ingest
 from .model import Compilation, Finding, Table
@@ -24,14 +25,23 @@ def compile_workbook(
     strategies: Sequence[Strategy] = DEFAULT,
     limits: Limits = Limits(),
     strict_layout: bool = False,
+    sheets: Sequence[str] | None = None,
+    exclude_sheets: Sequence[str] = (),
 ) -> Compilation:
     issues: list[Finding] = []
-    raw = ingest(Path(path), issues, limits)
-    parsed = parse(raw, issues, strategies, limits, strict_layout=strict_layout)
+    raw = ingest(
+        Path(path), issues, limits, sheets=sheets, exclude_sheets=exclude_sheets
+    )
+    if isinstance(schema, Schema) and schema.block is not None:
+        parsed = parse_block(raw, schema, issues, limits)
+    else:
+        parsed = parse(raw, issues, strategies, limits, strict_layout=strict_layout)
     datasets = []
     used = set()
     for table in parsed.tables:
         contract = schema(table) if callable(schema) else schema
+        if callable(schema) and contract and contract.block:
+            raise ValueError("Pass a block schema directly, before layout inference")
         bindings = None
         revision = None
         identity = None

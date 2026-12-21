@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal, Protocol
 
+from .blocks import dated_banner
 from .ingest import InputError, Limits
 from .ingest import bounds as merge_bounds
 from .model import (
@@ -99,8 +100,22 @@ def _regions(
                 if left == right:
                     continue
                 counts = Counter(rows)
-                while top < bottom and counts[top] == 1:
-                    top += 1
+                pairs: dict[int, list[int]] = {}
+                for r, c in block:
+                    if counts[r] == 2:
+                        pairs.setdefault(r, []).append(c)
+                while top < bottom:
+                    if counts[top] == 1:
+                        top += 1
+                        continue
+                    if top in pairs and bottom - top >= 2:
+                        a, b = sorted(pairs[top])
+                        if dated_banner(
+                            sheet.cells[address(top, a)], sheet.cells[address(top, b)]
+                        ):
+                            top += 1
+                            continue
+                    break
 
                 if top < bottom:
                     # A title can bridge otherwise separated strips or overhang the body.
@@ -368,6 +383,39 @@ def _styled_header(region: Region, transpose: bool) -> bool:
     return True
 
 
+def _heading(cell: Cell) -> str:
+    text = str(cell.value).strip()
+    if (
+        isinstance(cell.value, Decimal)
+        and cell.value > 0
+        and cell.number_format.lstrip().startswith(("+", '"+"', r"\+"))
+    ):
+        return "+" + text
+    return text
+
+
+def _shock_axis(region: Region, t: bool, first: list[Cell | None]) -> bool:
+    """A matched pair of explicitly signed headings with numeric observations."""
+    if len(first) < 3 or not first[0] or not isinstance(first[0].value, str):
+        return False
+    signed = set()
+    for j, c in enumerate(first[1:], 1):
+        if not c or c.formula:
+            continue
+        label = _heading(c).replace("−", "-").casefold()
+        if not re.fullmatch(r"[+-]\d+(?:\.\d+)?\s*(?:bps?|%)?", label):
+            continue
+        if not any(
+            (v := region.at(i, j, t)) and (isinstance(v.value, Decimal) or v.formula)
+            for i in range(1, min(8, region.shape(t)[0]))
+        ):
+            continue
+        if ("-" if label[0] == "+" else "+") + label[1:] in signed:
+            return True
+        signed.add(label)
+    return False
+
+
 class Labels:
     def __init__(self, transpose: bool = False):
         self.transpose = transpose
@@ -431,6 +479,9 @@ class Labels:
         ):
             score += 0.35
             reason = "styled_header"
+        if depth == 1 and _shock_axis(region, t, first):
+            score = max(1.20, score)
+            reason = "signed_axis"
         before_penalty = round(score, 6)
         if h == depth + 1 and w > 2:
             score -= 0.09
@@ -514,7 +565,7 @@ def _assemble(
             headers.append(ref)
             c = reg.at(i, j, t, True)
             if c and c.value is not None and str(c.value).strip():
-                path.append(str(c.value).strip())
+                path.append(_heading(c))
             elif i == d - 1:
                 issues.append(
                     Finding(

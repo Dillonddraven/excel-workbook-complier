@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import posixpath
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
@@ -142,7 +142,40 @@ def _excel_tables(
     return tuple(tables)
 
 
-def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book:
+def _select(
+    names: list[str], include: Sequence[str] | None, exclude: Sequence[str]
+) -> set[str]:
+    folded = {s.casefold() for s in names}
+    if len(folded) != len(names):
+        raise InputError("Duplicate worksheet")
+
+    def requested(items: Sequence[str]) -> set[str]:
+        if isinstance(items, (str, bytes)) or not all(
+            isinstance(s, str) and s for s in items
+        ):
+            raise InputError("Use a sequence of sheet names")
+        values = {s.casefold() for s in items}
+        if values - folded:
+            raise InputError(f"Unknown worksheet: {sorted(values - folded)}")
+        return values
+
+    selected = folded if include is None else requested(include)
+    omitted = requested(exclude)
+    if include is not None and selected & omitted:
+        raise InputError("Sheet is both included and excluded")
+    if not selected - omitted:
+        raise InputError("Select at least one worksheet")
+    return selected - omitted
+
+
+def _read(
+    data: bytes,
+    name: str,
+    limits: Limits,
+    issues: list[Finding],
+    include: Sequence[str] | None = None,
+    exclude: Sequence[str] = (),
+) -> Book:
     with ZipFile(BytesIO(data)) as archive:
         parts = archive.namelist()
         if (
@@ -151,15 +184,34 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
             or sum(i.file_size for i in archive.infolist()) > limits.expanded_bytes
         ):
             raise InputError("Oversized or duplicate ZIP members")
-        if any(p.lower().endswith("vbaproject.bin") for p in parts):
-            raise InputError("Macro-enabled files are unsupported")
+        binary = any(p.lower().endswith("vbaproject.bin") for p in parts)
 
         def xml(part: str) -> Element:
+            if part.lower().endswith(".bin"):
+                raise InputError("Binary part cannot be read as XML")
             return fromstring(archive.read(part), forbid_dtd=True)
 
         types = xml("[Content_Types].xml")
-        if any("macroenabled" in t.get("ContentType", "").lower() for t in types):
-            raise InputError("Macro-enabled files are unsupported")
+        macros = [
+            t.get("ContentType", "").lower()
+            for t in types
+            if "macroenabled" in t.get("ContentType", "").lower()
+        ]
+        if binary or macros:
+            if not name.lower().endswith(".xlsm") or any(
+                t != "application/vnd.ms-excel.sheet.macroenabled.main+xml"
+                for t in macros
+            ):
+                raise InputError(
+                    "Macro-enabled input requires a read-only .xlsm workbook"
+                )
+            issues.append(
+                Finding(
+                    "macros_ignored",
+                    "Read-only XLSM. VBA is ignored and never executed.",
+                    name,
+                )
+            )
         root = xml("xl/workbook.xml")
         props = list(xml("docProps/core.xml")) if "docProps/core.xml" in parts else []
         settings = root.find(NS + "workbookPr")
@@ -204,6 +256,17 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
         sheet_nodes = root.findall(NS + "sheets/" + NS + "sheet")
         if not 0 < len(sheet_nodes) <= limits.sheets:
             raise InputError("Unsupported workbook namespace or sheet count")
+        titles = [node.attrib["name"] for node in sheet_nodes]
+        selected = _select(titles, include, exclude)
+        if len(selected) != len(titles):
+            issues.append(
+                Finding(
+                    "sheets_filtered",
+                    f"Selected {len(selected)} of {len(titles)} sheets. References to omitted sheets are unresolved.",
+                    name,
+                    "info",
+                )
+            )
         for node in sheet_nodes:
             title = node.attrib["name"]
             if not title or len(title) > 255:
@@ -211,11 +274,11 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
             part = rels[node.attrib[REL]]
             if not part.startswith("xl/worksheets/"):
                 raise InputError("Unsupported worksheet part")
-            if part in seen or any(
-                s.name.casefold() == title.casefold() for s in sheets
-            ):
+            if part in seen:
                 raise InputError("Duplicate worksheet")
             seen.add(part)
+            if title.casefold() not in selected:
+                continue
             sheet = xml(part)
             if sheet.tag != NS + "worksheet":
                 raise InputError("Only worksheets supported")
@@ -350,9 +413,11 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
             scope = None
             if "localSheetId" in definition.attrib:
                 index = int(definition.attrib["localSheetId"])
-                if not 0 <= index < len(sheets):
+                if not 0 <= index < len(titles):
                     raise InputError("Invalid defined name scope")
-                scope = sheets[index].name
+                scope = titles[index]
+                if scope.casefold() not in selected:
+                    continue
             names.append(
                 DefinedName(definition.attrib["name"], scope, definition.text or "")
             )
@@ -368,13 +433,20 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
         )
 
 
-def ingest(path: Path, issues: list[Finding], limits: Limits = Limits()) -> Book:
+def ingest(
+    path: Path,
+    issues: list[Finding],
+    limits: Limits = Limits(),
+    *,
+    sheets: Sequence[str] | None = None,
+    exclude_sheets: Sequence[str] = (),
+) -> Book:
     with path.open("rb") as stream:
         data = stream.read(limits.file_bytes + 1)
     if len(data) > limits.file_bytes:
         raise InputError("Input file too large")
     try:
-        return _read(data, path.name, limits, issues)
+        return _read(data, path.name, limits, issues, sheets, exclude_sheets)
     except InputError:
         raise
     except (

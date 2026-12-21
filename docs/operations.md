@@ -4,7 +4,7 @@
 
 The reader supports a subset of transitional XLSX with conventional workbook, style, shared string and worksheet part names. It retains explicit cell coordinates, storage types, decoded strings, numeric text, formula text and attributes, cached values, style indexes, number formats, style XML, merges, explicit row and column hiding, sheet visibility, date epoch, core properties, member names and workbook fingerprint. Rich text runs are flattened. The lexical value of a shared string cell is its table index. A raw formula is prefixed with an equals sign.
 
-Keep the original bytes. Formatting is recorded as evidence without rendering Excel's conditional styles, row height, widths or themes. The compiler does not model comments, drawings, pivot caches, embedded objects, chart sheets or linked workbook contents. It ignores unmodeled parts or rejects an unsupported layout. It cannot round-trip an XLSX. Legacy XLS, XLSB, password-protected packages, strict OOXML and macros are outside scope.
+Keep the original bytes. Formatting is recorded as evidence without rendering Excel's conditional styles, row height, widths or themes. The compiler does not model comments, drawings, pivot caches, embedded objects, chart sheets or linked workbook contents. It ignores unmodeled parts or rejects an unsupported layout. It cannot round-trip an XLSX. The file-based reader also accepts read-only XLSM. VBA is ignored. Macro-driven values may be stale or unavailable. Legacy XLS, XLSB, encrypted packages, strict OOXML and macro execution are outside scope.
 
 - Blank rows and columns can split a logical dataset. Touching regions can fuse without Excel declarations. Undeclared one-column regions stay in metadata. Standard declared tables with headers use the worksheet’s local table parts and support a single column. A singleton leading row can be a title or an incomplete header. Sparse internal rows, repeated sections, unmerged levels and free-form notes require review.
 - Labels in the first field matching Total, Grand Total or Subtotal are reserved by the heuristic. A legitimate record with one of those labels can be misclassified. Subtotals sum detail rows since the last aggregate. Totals sum all preceding detail rows. Reconciliation defaults to exact equality. An explicitly bound numeric field can allow an absolute decimal tolerance. Arithmetic reconciliation uses row roles. Formula tracing is independent of reconciliation. Mixed observed tags, nulls or nonnumeric inputs can prevent checks. Absent tags do not establish compatible units.
@@ -30,7 +30,7 @@ For a failing run use `python -m pytest -x --pdb` or `python -m pdb examples/dem
 
 Workbooks are untrusted. Configuration, paths, registry files, plugin code and output locations are caller-controlled and trusted. Do not let a workbook choose a file path, SQL identifier, strategy import or registry identity. Keep the digest with your original and secure outputs like the original, since hidden cells, author metadata and formulas can contain sensitive information.
 
-The reader opens bounded bytes and reads selected ZIP members in memory. It checks declared expanded sizes and duplicate names, rejects recognized macro packages, uses defusedxml with DTDs forbidden, skips external workbook relationships, never extracts files and performs no formula execution. SQL uses parameters. CSV protects common formula-like strings after leading whitespace. Spreadsheet import behavior varies. Use JSON for fidelity and load CSV columns as text when values are untrusted.
+The reader opens bounded bytes and reads selected ZIP members in memory. It checks declared expanded sizes and duplicate names, rejects recognized macro packages mislabeled as XLSX, uses defusedxml with DTDs forbidden, skips external workbook relationships, never extracts files and performs no formula execution. SQL uses parameters. CSV protects common formula-like strings after leading whitespace. Spreadsheet import behavior varies. Use JSON for fidelity and load CSV columns as text when values are untrusted.
 
 Defaults in `Limits` are 16,000,000 input bytes, 48,000,000 declared expanded bytes, 1,000 parts, 100 worksheets, 150,000 stored cells, 500,000 total merge and candidate positions, 65,536 characters per value or formula and 5,000 merges per sheet. Example usage is `compile_workbook(path, limits=Limits(cells=25000, grid=75000))`. Additional text budgets limit repeated formats and labels. A format code above 1,024 characters is rejected.
 
@@ -54,7 +54,7 @@ For C occupied cells, G admitted grid and merge positions and F schema fields, g
 With Docker running in Linux container mode, build the image once and run it on a local workbook. Use a new output path because shell redirection truncates existing files.
 
 ```sh
-docker build -t uwc-local:0.7.0 .
+docker build -t uwc-local:0.8.0 .
 scripts/isolated-audit fixtures/dev/mixed.xlsx > isolated.json
 python -m evaluation.check_container
 ```

@@ -8,3 +8,6 @@
 !scripts/
 !scripts/container_input.py
 !src/workbook_compiler/dashboard.html
+!src/report_compiler/
+!src/report_compiler/*.py
+!src/report_compiler/report.css

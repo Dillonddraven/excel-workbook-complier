@@ -13,7 +13,12 @@ Expected: TypeAlias = Literal["text", "number", "boolean", "date", "time", "dura
 
 
 def key(label: str) -> str:
-    return re.sub(r"[\W_]+", "_", label.casefold()).strip("_")
+    def component(text: str) -> str:
+        text = text.strip().casefold().replace("−", "-")
+        sign = text[0] if re.match(r"^[+-]\s*(?:\d|\.\d)", text) else ""
+        return sign + re.sub(r"[\W_]+", "_", text).strip("_")
+
+    return "_".join(filter(None, map(component, label.split(" / "))))
 
 
 def _alias(label: str) -> tuple[str, tuple[str, ...]]:
@@ -61,14 +66,38 @@ class Field:
 
 
 @dataclass(frozen=True)
+class KeyValueBlock:
+    """Find field labels in an area and their values on the same row."""
+
+    sheet: str
+    bounds: str
+    value_offset: int | None = None
+
+    def __post_init__(self) -> None:
+        if (
+            not isinstance(self.sheet, str)
+            or not self.sheet
+            or not isinstance(self.bounds, str)
+            or len(self.bounds) > 32
+        ):
+            raise ValueError("Expected a worksheet and bounded rectangle")
+        if self.value_offset is not None and (
+            type(self.value_offset) is not int or self.value_offset < 1
+        ):
+            raise ValueError("value_offset must be a positive column offset")
+
+
+@dataclass(frozen=True)
 class Schema:
     name: str
     version: str
     fields: tuple[Field, ...]
+    block: KeyValueBlock | None = None
 
     def __post_init__(self) -> None:
         if (
-            not isinstance(self.name, str)
+            (self.block is not None and not isinstance(self.block, KeyValueBlock))
+            or not isinstance(self.name, str)
             or not isinstance(self.version, str)
             or not self.name
             or not self.version
@@ -86,6 +115,10 @@ class Schema:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or not isinstance(data.get("fields"), list):
             raise ValueError("Expected a schema object with a fields array")
+        if data.get("block") is not None:
+            if not isinstance(data["block"], dict):
+                raise ValueError("Expected a block object")
+            data["block"] = KeyValueBlock(**data["block"])
         fields = []
         for spec in data.pop("fields"):
             if not isinstance(spec, dict):
