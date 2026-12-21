@@ -4,11 +4,11 @@
 
 The reader supports a subset of transitional XLSX with conventional workbook, style, shared string and worksheet part names. It retains explicit cell coordinates, storage types, decoded strings, numeric text, formula text and attributes, cached values, style indexes, number formats, style XML, merges, explicit row and column hiding, sheet visibility, date epoch, core properties, member names and workbook fingerprint. Rich text runs are flattened. The lexical value of a shared string cell is its table index. A raw formula is prefixed with an equals sign.
 
-Keep the original bytes. Formatting is recorded as evidence without rendering Excel's conditional styles, row height, widths or themes. The compiler does not model comments, drawings, pivot caches, embedded objects, names, chart sheets or linked workbook contents. It ignores unmodeled parts or rejects an unsupported layout. It cannot round-trip an XLSX. Legacy XLS, XLSB, password-protected packages, strict OOXML and macros are outside scope.
+Keep the original bytes. Formatting is recorded as evidence without rendering Excel's conditional styles, row height, widths or themes. The compiler does not model comments, drawings, pivot caches, embedded objects, chart sheets or linked workbook contents. It ignores unmodeled parts or rejects an unsupported layout. It cannot round-trip an XLSX. Legacy XLS, XLSB, password-protected packages, strict OOXML and macros are outside scope.
 
 - Blank rows and columns can split a logical dataset. Touching regions can fuse without Excel declarations. Undeclared one-column regions stay in metadata. Standard declared tables with headers use the worksheet’s local table parts and support a single column. A singleton leading row can be a title or an incomplete header. Sparse internal rows, repeated sections, unmerged levels and free-form notes require review.
-- Labels in the first field matching Total, Grand Total or Subtotal are reserved by the heuristic. A legitimate record with one of those labels can be misclassified. Subtotals sum detail rows since the last aggregate. Totals sum all preceding detail rows. Reconciliation defaults to exact equality. An explicitly bound numeric field can allow an absolute decimal tolerance. There is no sign convention, automatic group inference or per-formula dependency analysis. Mixed observed tags, nulls or nonnumeric inputs can prevent checks. Absent tags do not establish compatible units.
-- Formulas are inert. Cache freshness is unknowable. Shared formula followers can have attributes without a formula body. Caches can feed profiles and checks and always produce warnings. Treat missing caches as unknown. Excel serial 60 under the 1900 system is flagged. Numeric date conversion uses the openpyxl date convention with millisecond rounding. Ambiguous date strings remain text.
+- Labels in the first field matching Total, Grand Total or Subtotal are reserved by the heuristic. A legitimate record with one of those labels can be misclassified. Subtotals sum detail rows since the last aggregate. Totals sum all preceding detail rows. Reconciliation defaults to exact equality. An explicitly bound numeric field can allow an absolute decimal tolerance. Arithmetic reconciliation uses row roles. Formula tracing is independent of reconciliation. Mixed observed tags, nulls or nonnumeric inputs can prevent checks. Absent tags do not establish compatible units.
+- Formulas are inert. Cache freshness is unknowable. The [formula trace](formulas.md) can reconstruct supported shared followers while preserving their original formula attributes and empty bodies. Caches can feed profiles and checks and always produce warnings. Treat missing caches as unknown. Excel serial 60 under the 1900 system is flagged. Numeric date conversion uses the openpyxl date convention with millisecond rounding. Ambiguous date strings remain text.
 - Tokens and symbols are limited hints. No exchange rates, inferred currency from locale, fuzzy aliases, scale adjustments or automatic parsing of text numbers. Ambiguous symbols and mixed columns require review. A selected schema can make missing values, wrong types, duplicates, ambiguous matches or unit conflicts validation errors.
 - `valid` only reports whether an error finding exists. False positives may survive. Never publish an unreviewed inferred schema on this signal alone.
 
@@ -45,7 +45,7 @@ payload, valid = bounded_audit(Path("fixtures/dev/dispatch.xlsx"),
 assert valid
 ```
 
-The API returns a UTF-8 JSON string and a separate validity flag. A validation failure still yields the audit. A timeout, oversized response, input rejection or process failure raises InputError without returning a partial document. Launch the installed package in a virtual environment because isolated mode does not inherit PYTHONPATH.
+The API returns a UTF-8 JSON string and a separate validity flag. Passing `trace="Sheet!A1"` returns a text trace with the same flag. A validation failure still yields the audit. A timeout, oversized response, input rejection or process failure raises InputError without returning a partial document. Launch the installed package in a virtual environment because isolated mode does not inherit PYTHONPATH.
 
 For C occupied cells, G admitted grid and merge positions and F schema fields, geometry sorting is roughly O(C log C), built-in proposal scans and table construction scale with G, and direct alias matching scans each field against every column and alias. These estimates assume bounded token lengths. Reconciliation uses running sums. Memory includes ZIP bytes, XML, raw and parsed structures, plus a second nested object graph and JSON text during audit export. Large shared strings and repeated headers can dominate. SQLite writes append and repeat on retries. The registry appends one SQLite row per approval and checks the expected revision inside an immediate transaction when supplied. Without that argument, writes are unconditional. Reviewer names are caller-supplied. Local database owners can edit history outside the API.
 
@@ -54,7 +54,7 @@ For C occupied cells, G admitted grid and merge positions and F schema fields, g
 With Docker running in Linux container mode, build the image once and run it on a local workbook. Use a new output path because shell redirection truncates existing files.
 
 ```sh
-docker build -t uwc-local:0.3.0 .
+docker build -t uwc-local:0.4.0 .
 scripts/isolated-audit fixtures/dev/mixed.xlsx > isolated.json
 python -m evaluation.check_container
 ```

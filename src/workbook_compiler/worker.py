@@ -1,4 +1,4 @@
-"""Bounded POSIX subprocess. The worker sends only an audit JSON document."""
+"""Bounded POSIX subprocess. The worker sends an audit or plain text trace."""
 
 import math
 import os
@@ -12,6 +12,7 @@ from .compiler import compile_workbook
 from .ingest import InputError
 from .outputs import audit
 from .schema import Schema
+from .trace import trace_formula
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ def bounded_audit(
     *,
     budget: Budget = Budget(),
     strict_layout: bool = False,
+    trace: str | None = None,
 ) -> tuple[str, bool]:
     """Run the installed package with private scratch space, no inherited stdin or secrets."""
     if os.name != "posix":
@@ -55,6 +57,8 @@ def bounded_audit(
         str(budget.memory_bytes),
         "1" if strict_layout else "0",
     ]
+    if trace is not None:
+        cmd.append(trace)
     with (
         tempfile.TemporaryDirectory(prefix="uwc-") as tmp,
         tempfile.TemporaryFile(dir=tmp) as result,
@@ -99,7 +103,7 @@ def bounded_audit(
 def _worker() -> int:
     import resource
 
-    path, schema, cpu, output, memory, strict = sys.argv[1:]
+    path, schema, cpu, output, memory, strict, *trace = sys.argv[1:]
     ceilings = {
         resource.RLIMIT_CPU: int(cpu),
         resource.RLIMIT_FSIZE: int(output),
@@ -120,7 +124,7 @@ def _worker() -> int:
             schema=Schema.load(Path(schema)) if schema else None,
             strict_layout=strict == "1",
         )
-        data = audit(res).encode("utf-8")
+        data = (trace_formula(res, trace[0]) if trace else audit(res)).encode("utf-8")
         if len(data) > int(output):
             return 3
         sys.stdout.buffer.write(data)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "universal-workbook-compiler"
-version = "0.3.0"
+version = "0.4.0"
 description = "Compile Excel workbooks into traceable tables, records and review findings"
 readme = "README.md"
 requires-python = ">=3.11"

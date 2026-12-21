@@ -8,4 +8,4 @@ exec docker run --rm -i --pull=never --network=none --read-only \
     --user=65532:65532 --cap-drop=ALL --security-opt=no-new-privileges \
     --pids-limit=32 --memory=1g --memory-swap=1g --cpus=1 \
     --tmpfs /tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777 \
-    uwc-local:0.3.0 < "$1"
+    uwc-local:0.4.0 < "$1"

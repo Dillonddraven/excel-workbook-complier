@@ -70,6 +70,13 @@ class Sheet:
 
 
 @dataclass(frozen=True)
+class DefinedName:
+    name: str
+    scope: str | None
+    expression: str
+
+
+@dataclass(frozen=True)
 class Book:
     name: str
     sha256: str
@@ -78,6 +85,7 @@ class Book:
     styles_xml: str
     parts: tuple[str, ...]
     sheets: tuple[Sheet, ...]
+    defined_names: tuple[DefinedName, ...] = ()
 
     def lookup(self, ref: Ref) -> Cell | None:
         return next(s for s in self.sheets if s.name == ref.sheet).cells.get(ref.cell)
@@ -175,6 +183,51 @@ class Dataset:
     approval_revision: int | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class FormulaToken:
+    kind: str
+    text: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class FormulaReference:
+    token_index: int
+    sheet: str
+    first: str
+    last: str
+
+
+@dataclass(frozen=True)
+class Argument:
+    role: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class FinancialCall:
+    name: str
+    start: int
+    end: int
+    arguments: tuple[Argument, ...]
+
+
+@dataclass(frozen=True)
+class Formula:
+    source: Ref
+    tokens: tuple[FormulaToken, ...] = ()
+    references: tuple[FormulaReference, ...] = ()
+    financial_calls: tuple[FinancialCall, ...] = ()
+    limitations: tuple[str, ...] = ()
+    shared_origin: Ref | None = None
+
+    @property
+    def expression(self) -> str:
+        return "".join(token.text for token in self.tokens)
+
+
 @dataclass(frozen=True)
 class Compilation:
     raw: Book
@@ -182,6 +235,7 @@ class Compilation:
     normalized: tuple[Dataset, ...]
     findings: tuple[Finding, ...]
     ir_version: str = "1.0"
+    formulas: tuple[Formula, ...] = ()
 
     @property
     def valid(self) -> bool:

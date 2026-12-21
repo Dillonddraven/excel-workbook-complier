@@ -20,7 +20,7 @@ from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format, is_timedelt
 from openpyxl.utils import coordinate_to_tuple, range_boundaries
 from openpyxl.utils.datetime import MAC_EPOCH, WINDOWS_EPOCH, from_excel, from_ISO8601
 
-from .model import Book, Cell, ExcelTable, Finding, Sheet, Value, address
+from .model import Book, Cell, DefinedName, ExcelTable, Finding, Sheet, Value, address
 
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
@@ -40,6 +40,7 @@ class Limits:
     grid: int = 500_000
     text: int = 65_536
     merges: int = 5000
+    formula_tokens: int = 250_000
 
 
 def bounds(area: str) -> tuple[int, int, int, int]:
@@ -338,6 +339,23 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
                     _excel_tables(sheet, part, xml, seen),
                 )
             )
+        names: list[DefinedName] = []
+        for definition in root.findall(NS + "definedNames/" + NS + "definedName"):
+            if (
+                len(names) >= limits.cells
+                or len(definition.attrib["name"]) > 255
+                or len(definition.text or "") > limits.text
+            ):
+                raise InputError("Defined name limit exceeded")
+            scope = None
+            if "localSheetId" in definition.attrib:
+                index = int(definition.attrib["localSheetId"])
+                if not 0 <= index < len(sheets):
+                    raise InputError("Invalid defined name scope")
+                scope = sheets[index].name
+            names.append(
+                DefinedName(definition.attrib["name"], scope, definition.text or "")
+            )
         return Book(
             name,
             hashlib.sha256(data).hexdigest(),
@@ -346,6 +364,7 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
             archive.read(styles).decode("utf-8-sig") if styles in parts else "",
             tuple(parts),
             tuple(sheets),
+            tuple(names),
         )
 
 

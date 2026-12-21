@@ -2,6 +2,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from .formulas import analyze_formulas
 from .ingest import Limits, ingest
 from .model import Compilation, Finding, Table
 from .normalize import normalize
@@ -64,4 +65,5 @@ def compile_workbook(
         reconcile(table, issues, dataset, contract)
         if contract:
             check_contract(dataset, contract, issues)
-    return Compilation(raw, parsed, tuple(datasets), tuple(issues))
+    formulas = analyze_formulas(raw, issues, limits)
+    return Compilation(raw, parsed, tuple(datasets), tuple(issues), formulas=formulas)

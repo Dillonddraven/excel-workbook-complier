@@ -4,7 +4,7 @@
 
 Turn XLSX workbooks into typed records, CSV files and a JSON audit with a source cell for every value. The `uwc` command and Python library run offline after installation. Excel is optional.
 
-Version 0.3.0 recognizes adjacent Excel tables and can withhold uncertain layouts for review. Read the [release notes and QA results](docs/release-0.3.md) for measured limits.
+Version 0.4.0 adds [formula tracing](docs/formulas.md). Inspect the inputs to a financial calculation, see other formulas that use a cell, or explore the tokens and source ranges in the JSON audit.
 
 ## Quick start
 
@@ -24,6 +24,30 @@ uwc input.xlsx --strict-layout --bounded --output review.json
 ```
 
 Exit code 1 means the audit contains errors. Inspect `findings` and `parsed.deferred` before loading any records. The bounded worker requires POSIX. For unfamiliar files see [container isolation](docs/operations.md#isolated-audits).
+
+## Trace a financial calculation
+
+Try a fictional loan and cash-flow model. The example creates a workbook inside `demo-output`.
+
+```sh
+python examples/finance_trace.py
+uwc demo-output/finance.xlsx --trace 'Summary!B3'
+uwc demo-output/finance.xlsx --trace 'Inputs!B2'
+```
+
+The first trace follows annual payments through the monthly payment formula. The second lists formulas that reference the interest rate. To inspect tokens, argument positions and cell references for every formula, omit `--trace` and use `--output audit.json`.
+
+```text
+Summary!B3  =B2*12  [uncached]
+  Summary!B2  =PMT(AnnualRate/12,Inputs!B3,-Inputs!B4)  [uncached]
+    PMT  rate=AnnualRate/12, nper=Inputs!B3, pv=-Inputs!B4
+    AnnualRate -> Inputs!B2
+    Inputs!B2 = 0.06
+    Inputs!B3 = 36
+    Inputs!B4 = 12000
+```
+
+These are static references. The compiler never calculates a formula or opens an external workbook. See the [supported functions and limits](docs/formulas.md).
 
 ## Development setup
 
@@ -45,7 +69,7 @@ python -m evaluation.run
 
 For just the library and CLI use `python -m pip install .`. The demo uses only core dependencies. It creates `demo-output/audit.json`, three CSV files and an in-memory SQLite database. It prints the closing quantity, its original address and four review warnings. The output folder is disposable. Install the optional pandas extra to enable `dataframe`.
 
-For input from other people, use the optional POSIX `--bounded` audit worker. This starts an isolated Python interpreter in a private temporary directory. It limits wall time, CPU time and audit output size. Only Linux applies an address-space ceiling. It inherits the caller's user and filesystem privileges. Use stronger OS isolation for an upload service. This mode supports one optional schema file and JSON output only.
+For input from other people, use the optional POSIX `--bounded` audit worker. This starts an isolated Python interpreter in a private temporary directory. It limits wall time, CPU time and audit output size. Only Linux applies an address-space ceiling. It inherits the caller's user and filesystem privileges. Use stronger OS isolation for an upload service. This mode supports one optional schema file and either a JSON audit or a text trace.
 
 The CLI emits JSON to stdout by default. Add `--schema path/to/schema.json` for **one contract applied to every detected table**. Use a Python selector for heterogeneous workbooks. Exit status 0 means no error findings. Status 1 means a compilation with validation errors was still exported. Status 2 means input, configuration, argument or I/O failure. Check warnings even after a successful exit. Use a fresh output directory per run, as the CLI replaces matching filenames and leaves unrelated files in place. The CLI checks for collisions with the workbook, schema and other destinations before publishing. It replaces each file atomically. Multiple files do not share one transaction.
 

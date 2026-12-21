@@ -28,9 +28,10 @@ jobs:
       - run: python -m evaluation.check_release
       - run: python -m evaluation.check_workbooks --bounded fixtures/dev/*.xlsx
       - run: python examples/demo.py && python examples/approval.py
+      - run: python examples/finance_trace.py && uwc demo-output/finance.xlsx --bounded --trace Summary!B3
       - run: python -m build
       - name: Exercise isolated audit
         if: matrix.python == '3.12'
         run: |
-          docker build -t uwc-local:0.3.0 .
+          docker build -t uwc-local:0.4.0 .
           python -m evaluation.check_container
