@@ -189,7 +189,26 @@ def _analyze(
             call = None
             if item.type == Token.FUNC:
                 kind = "function"
+                # openpyxl can combine a static endpoint and a range-returning
+                # call into a single opener, as in B2:INDEX(...).
+                if ":" in value:
+                    prefix, _, tail = value.rpartition(":")
+                    limitations.append("dynamic_reference")
+                    endpoint = _reference(prefix, source.sheet, sheets, len(tokens))
+                    if isinstance(endpoint, FormulaReference) and re.fullmatch(
+                        r"[A-Za-z_][A-Za-z0-9_.]*\(", tail
+                    ):
+                        refs.append(endpoint)
+                        split = pos + len(prefix)
+                        tokens.append(FormulaToken("cell", prefix, pos, split))
+                        tokens.append(
+                            FormulaToken("range_operator", ":", split, split + 1)
+                        )
+                        pos = split + 1
+                        value = tail
                 name = value[:-1].upper().removeprefix("_XLFN.")
+                if not re.fullmatch(r"[A-Z_][A-Z0-9_.]*", name):
+                    limitations.append("unresolved_function")
                 if name in _ROLES:
                     kind = "financial_function"
                     call = _Call(name, pos, end, [])
@@ -224,6 +243,8 @@ def _analyze(
             limitations.append("broken_reference")
         tokens.append(FormulaToken(kind, value, pos, end))
         pos = end
+    if len(tokens) > remaining:
+        return Formula(source, limitations=("token_limit",))
     if pos != len(expression):
         raise TokenizerError("Incomplete token stream")
     return Formula(

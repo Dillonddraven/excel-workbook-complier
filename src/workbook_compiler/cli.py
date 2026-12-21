@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .compiler import compile_workbook
 from .outputs import audit, write_csv
+from .report import build_report, read_scenarios, write_report
 from .schema import Schema
 from .trace import trace_formula
 from .worker import Budget, bounded_audit
@@ -72,7 +73,31 @@ def main() -> int:
         metavar="SHEET!CELL",
         help="Show formula inputs and direct dependents as text instead of the audit",
     )
+    parser.add_argument(
+        "--report",
+        type=Path,
+        metavar="NEW_DIR",
+        help="Publish an offline dashboard and analysis files in a new directory",
+    )
+    parser.add_argument(
+        "--compare",
+        type=Path,
+        metavar="BASELINE.xlsx",
+        help="Compare the current workbook against an older version",
+    )
+    parser.add_argument(
+        "--scenarios",
+        type=Path,
+        metavar="INPUTS.json",
+        help="Recalculate named scenarios with numeric overrides",
+    )
     args = parser.parse_args()
+    if (args.compare or args.scenarios) and not args.report:
+        parser.error("--compare and --scenarios require --report")
+    if args.report and (args.output or args.csv_dir or args.trace is not None):
+        parser.error(
+            "--report publishes a directory. Use output, CSV and trace options separately."
+        )
     if args.bounded and args.csv_dir:
         parser.error("--bounded does not support CSV export")
     if args.timeout is not None and not args.bounded:
@@ -80,7 +105,12 @@ def main() -> int:
     try:
         inputs = [args.workbook] + ([args.schema] if args.schema else [])
         outputs = [args.output] if args.output else []
+        inputs.extend(p for p in (args.compare, args.scenarios) if p)
         _preflight(inputs, outputs)
+        if args.report and os.path.lexists(args.report):
+            raise ValueError(
+                "Report directory already exists. Choose a fresh destination."
+            )
         if args.bounded:
             budget = (
                 Budget(seconds=args.timeout) if args.timeout is not None else Budget()
@@ -90,6 +120,9 @@ def main() -> int:
                 args.schema,
                 budget=budget,
                 trace=args.trace,
+                report=bool(args.report),
+                baseline=args.compare,
+                scenarios=args.scenarios,
                 strict_layout=args.strict_layout,
             )
         else:
@@ -97,12 +130,23 @@ def main() -> int:
             result = compile_workbook(
                 args.workbook, schema=schema, strict_layout=args.strict_layout
             )
+            if args.report:
+                baseline = compile_workbook(args.compare) if args.compare else None
+                scenarios = read_scenarios(args.scenarios) if args.scenarios else None
+                bundle = build_report(result, baseline=baseline, scenarios=scenarios)
+                write_report(bundle, args.report)
+                return 0 if result.valid else 1
             payload = (
                 trace_formula(result, args.trace)
                 if args.trace is not None
                 else audit(result)
             )
             valid = result.valid
+        if args.report:
+            import json
+
+            write_report(json.loads(payload), args.report)
+            return 0 if valid else 1
         if args.csv_dir:
             csv_paths = [
                 args.csv_dir / f"table-{i}.csv"

@@ -7,3 +7,4 @@
 !src/workbook_compiler/*.py
 !scripts/
 !scripts/container_input.py
+!src/workbook_compiler/dashboard.html

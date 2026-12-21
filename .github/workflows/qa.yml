@@ -29,9 +29,13 @@ jobs:
       - run: python -m evaluation.check_workbooks --bounded fixtures/dev/*.xlsx
       - run: python examples/demo.py && python examples/approval.py
       - run: python examples/finance_trace.py && uwc demo-output/finance.xlsx --bounded --trace Summary!B3
+      - name: Compile the financial review example
+        run: |
+          python examples/property.py
+          uwc demo-output/Parkview.xlsx --bounded --report demo-output/review --compare demo-output/Original.xlsx --scenarios demo-output/scenarios.json
       - run: python -m build
       - name: Exercise isolated audit
         if: matrix.python == '3.12'
         run: |
-          docker build -t uwc-local:0.4.0 .
+          docker build -t uwc-local:0.7.0 .
           python -m evaluation.check_container

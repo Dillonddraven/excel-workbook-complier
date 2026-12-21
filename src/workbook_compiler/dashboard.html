@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workbook review</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #152e32;
+        --soft: #546d71;
+        --line: #d9e3e2;
+        --green: #006e60;
+        --mint: #e2f5eb;
+        --amber: #93410e;
+        --paper: #f5f7f5;
+        --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        background: #102f33;
+        color: white;
+      }
+      .wrap {
+        width: min(1350px, 93%);
+        margin: auto;
+      }
+      .top,
+      .row,
+      nav,
+      .toolbar,
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .top {
+        padding: 18px 0;
+        flex-wrap: nowrap;
+      }
+      .brand {
+        font-size: 19px;
+        font-weight: 650;
+        letter-spacing: -0.6px;
+      }
+      .logo {
+        background: #a1e3bd;
+        border-radius: 7px;
+        padding: 7px 9px;
+        color: #103438;
+        font: 800 17px var(--mono);
+        letter-spacing: -1px;
+      }
+      .file {
+        margin-left: auto;
+        max-width: 45%;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+        color: #d3ebe2;
+        font: 14px var(--mono);
+      }
+      nav {
+        gap: 6px;
+        overflow: auto;
+        flex-wrap: nowrap;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        padding: 9px 14px;
+        background: white;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 550;
+      }
+      button:hover {
+        background: #eff7f4;
+        border-color: #98b7b0;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #269fda;
+        outline-offset: 2px;
+      }
+      nav button {
+        border: 0;
+        background: none;
+        color: #c5d9d8;
+        padding: 13px 17px 15px;
+        white-space: nowrap;
+        border-radius: 0;
+        border-bottom: 3px solid transparent;
+      }
+      nav button:hover,
+      nav button[aria-current="true"] {
+        background: #214246;
+        color: white;
+        border-bottom-color: #a1e3bd;
+      }
+      main {
+        padding: 32px 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(26px, 3vw, 36px);
+        letter-spacing: -1.3px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.4px;
+      }
+      p,
+      .soft {
+        color: var(--soft);
+      }
+      .head {
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .head p {
+        margin-top: 7px;
+        max-width: 850px;
+      }
+      .cards,
+      .pair,
+      .flow {
+        display: grid;
+        gap: 18px;
+        margin-bottom: 20px;
+      }
+      .cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .pair {
+        grid-template-columns: 1.45fr 1fr;
+      }
+      .panel,
+      .stat {
+        min-width: 0;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        overflow: hidden;
+      }
+      .stat {
+        padding: 19px 22px;
+        text-align: left;
+        color: var(--soft);
+        font-weight: 500;
+      }
+      .stat strong {
+        display: block;
+        color: var(--ink);
+        font-size: 34px;
+        line-height: 1.35;
+        letter-spacing: -1px;
+      }
+      .stat span {
+        float: right;
+        font-size: 20px;
+        color: var(--green);
+      }
+      .pad {
+        padding: 22px;
+      }
+      .row {
+        justify-content: space-between;
+      }
+      .panel > .row {
+        padding: 18px 21px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tag {
+        font-size: 12px;
+        font-weight: 650;
+        padding: 4px 9px;
+        border-radius: 5px;
+        background: #e9eff4;
+        color: #35536c;
+        display: inline-block;
+        white-space: nowrap;
+      }
+      .warn {
+        color: var(--amber);
+        background: #fff0d9;
+      }
+      .bad {
+        color: #9d312d;
+        background: #fce6e3;
+      }
+      .ok {
+        color: var(--green);
+        background: var(--mint);
+      }
+      .mono,
+      code {
+        font-family: var(--mono);
+        font-size: 0.93em;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      .link {
+        background: #eaf5f2;
+        color: #086655;
+        font: 600 13px var(--mono);
+        padding: 5px 8px;
+        border: 0;
+        white-space: nowrap;
+      }
+      .scroller {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 14px;
+      }
+      td,
+      th {
+        padding: 14px 20px;
+        vertical-align: middle;
+      }
+      th,
+      .eyebrow {
+        font-weight: 650;
+        color: var(--soft);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.1px;
+      }
+      th {
+        background: #f8faf9;
+        white-space: nowrap;
+      }
+      td {
+        border-top: 1px solid #e6eceb;
+        overflow-wrap: anywhere;
+        min-width: 75px;
+        max-width: 450px;
+      }
+      td:first-child {
+        max-width: 290px;
+      }
+      tr:hover td {
+        background: #f7fbfa;
+      }
+      .toolbar {
+        margin-bottom: 19px;
+        gap: 10px;
+      }
+      .toolbar input {
+        width: min(340px, 100%);
+      }
+      select {
+        max-width: 100%;
+      }
+      .control {
+        font-size: 14px;
+        padding: 6px 11px;
+      }
+      button[aria-pressed="true"],
+      .primary {
+        color: white;
+        background: var(--green);
+        border-color: var(--green);
+      }
+      button.primary:hover {
+        background: #03594f;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .bar {
+        height: 9px;
+        min-width: 80px;
+        flex: 1;
+        background: #edf2f0;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: #20816d;
+        border-radius: 4px;
+      }
+      .bar i.down {
+        background: #d8914a;
+      }
+      .rank {
+        display: grid;
+        grid-template-columns: minmax(90px, 40%) 1fr 28px;
+        align-items: center;
+        gap: 13px;
+        margin-top: 19px;
+      }
+      .rank button {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: left;
+      }
+      .flow {
+        grid-template-columns: 1fr 0.22fr 1.1fr 0.22fr 1fr;
+        align-items: center;
+        gap: 0;
+        margin: 15px 0;
+      }
+      .flow > div {
+        min-width: 0;
+        text-align: center;
+      }
+      .node {
+        display: block;
+        width: 100%;
+        margin: 8px 0;
+        text-align: left;
+        padding: 13px 15px;
+        overflow-wrap: anywhere;
+      }
+      .node.current {
+        background: #10393a;
+        color: white;
+        border-radius: 10px;
+        padding: 19px;
+      }
+      .node b {
+        display: block;
+        font-family: var(--mono);
+        font-size: 14px;
+      }
+      .node span {
+        font-weight: 400;
+        display: block;
+        margin-top: 5px;
+        font-size: 13px;
+      }
+      .node.current span {
+        color: #aae4ca;
+      }
+      .arrow {
+        color: #498b7e;
+        font-size: 27px;
+      }
+      .tree {
+        padding: 12px 0 0 16px;
+        border-left: 2px solid #d8e6df;
+        margin-left: 8px;
+      }
+      .tree > code {
+        display: inline-block;
+        background: #e5f2ed;
+        color: #136356;
+        border-radius: 4px;
+        padding: 3px 9px;
+      }
+      .note {
+        background: #fff2de;
+        color: #744019;
+        border-radius: 8px;
+        padding: 13px 16px;
+        margin: 12px 0;
+      }
+      .spacer {
+        height: 18px;
+      }
+      kbd {
+        font: 13px var(--mono);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 14px 0 30px;
+        color: var(--soft);
+        font-size: 12px;
+        word-break: break-word;
+      }
+      @media (max-width: 850px) {
+        .cards {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        .stat,
+        .pad {
+          padding: 15px;
+        }
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        .arrow {
+          transform: rotate(90deg);
+        }
+        .brand {
+          font-size: 15px;
+        }
+        .file {
+          font-size: 11px;
+        }
+        .top {
+          gap: 9px;
+        }
+        .stat strong {
+          font-size: 26px;
+        }
+        td,
+        th {
+          padding: 10px 12px;
+        }
+        .head p {
+          font-size: 14px;
+        }
+        nav button {
+          font-size: 14px;
+          padding: 10px;
+        }
+        .wrap {
+          width: 94%;
+        }
+        main {
+          padding: 19px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="top">
+          <span class="logo">ƒx</span>
+          <div class="brand">Workbook Compiler</div>
+          <div class="file" id="file"></div>
+        </div>
+        <nav aria-label="Report sections" id="nav"></nav>
+      </div>
+    </header>
+    <main class="wrap" id="main"></main>
+    <footer class="wrap" id="foot"></footer>
+    <script type="application/json" id="source">
+      __AUDIT_DATA__
+    </script>
+    <script>
+      "use strict";
+      const D = JSON.parse(document.getElementById("source").textContent);
+      const S = D.summary,
+        G = D["dependency-graph"],
+        M = D["financial-metrics"],
+        R = D.recalculation,
+        C = D.comparison,
+        T = D["syntax-trees"];
+      const main = document.getElementById("main"),
+        nav = document.getElementById("nav");
+      const esc = (v) =>
+        String(v ?? "—").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const short = (s, n = 110) => (s?.length > n ? s.slice(0, n) + "…" : s);
+      const plain = (v) =>
+        typeof v === "object" && v !== null
+          ? JSON.stringify(v)
+          : String(v ?? "—");
+      const pretty = (v) => String(v ?? "—").replaceAll("_", " ");
+      const number = (v) =>
+        v == null
+          ? "—"
+          : Number.isFinite(Number(v)) && String(v).length < 17
+            ? Number(v).toLocaleString("en-US", {
+                maximumSignificantDigits: 12,
+              })
+            : String(v);
+      const pageNames = [
+        "Overview",
+        "Trace",
+        "Patterns",
+        "Assumptions",
+        "Financials",
+        "Calculation",
+        "Scenarios",
+        "Changes",
+      ];
+      const byId = (obj, key) =>
+        Object.hasOwn(obj, key) ? obj[key] : undefined;
+      const jump = (id, caption = id) =>
+        `<button class="link" data-cell="${esc(id)}">${esc(caption)}</button>`;
+      const route = (id, label) =>
+        `<button class="control" data-tab="${id}">${esc(label)} →</button>`;
+      const pill = (label, style = "") =>
+        `<span class="tag ${style}">${esc(pretty(label))}</span>`;
+      const status = (s) =>
+        pill(
+          s,
+          {
+            pass: "ok",
+            fail: "bad",
+            review: "warn",
+            ok: "ok",
+            error: "bad",
+            computed: "ok",
+          }[s] || "",
+        );
+      const banner = (title, subtitle, extra = "") =>
+        `<div class="head"><div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>${extra}</div>`;
+      const panel = (title, body, action = "") =>
+        `<section class="panel"><div class="row"><h2>${esc(title)}</h2>${action}</div>${body}</section>`;
+      const empty = (s) => `<p class="pad">${esc(s)}</p>`;
+      const table = (headers, rows, msg = "No matching records.") =>
+        rows.length
+          ? `<div class="scroller"><table><thead><tr>${headers.map((x) => "<th>" + esc(x) + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + x + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`
+          : empty(msg);
+      const bar = (n, down = false) =>
+        `<div class="bar"><i class="${down ? "down" : ""}" style="width:${Math.min(100, Math.max(0, n))}%"></i></div>`;
+      const input = (id) => byId(D.cells, id),
+        formula = (id) => input(id)?.formula;
+      const calculated = (id) =>
+        formula(id) ? byId(R, id)?.value : input(id)?.value;
+      const money = (id) =>
+        esc(formula(id) ? number(calculated(id)) : calculated(id));
+      const warning = (text) => `<div class="note">${esc(text)}</div>`;
+      const rows = Object.entries(R),
+        mismatches = rows.filter(([, r]) => r.mismatch),
+        unavailable = rows.filter(([, r]) => r.status !== "ok");
+      const alerts = D.checks.filter((x) => x.status !== "pass"),
+        topSources = Object.entries(G.dependents).sort(
+          (a, b) => b[1].length - a[1].length,
+        );
+      const issues = [
+        ...G.cycles.map((c) => [c[0], "Reference cycle", c.join(" · ")]),
+        ...D.anomalies.map((a) => [a.cell, pretty(a.code), a.detail]),
+        ...alerts.map((a) => [a.cell, pretty(a.code), a.detail]),
+        ...mismatches.map(([c]) => [
+          c,
+          "Cache mismatch",
+          "Stored and computed values differ.",
+        ]),
+        ...G.partial.map((c) => [
+          c,
+          "Partial trace",
+          G.partial_reasons?.[c]?.join(", ") ||
+            "Reference could not be resolved",
+        ]),
+        ...unavailable.map(([c, r]) => [
+          c,
+          pretty(r.status),
+          r.value || "Calculation unavailable.",
+        ]),
+      ];
+      let tab = 0,
+        mode = 0,
+        active = issues[0]?.[0] || rows[0]?.[0] || Object.keys(D.cells)[0],
+        historyCells = [],
+        scenario = 0;
+      document.getElementById("file").textContent = S.name;
+      document.getElementById("foot").textContent =
+        "Offline report   /   Source SHA-256   " + S.sha256;
+      function overview() {
+        const stats = [
+          [S.formulas, "Formulas", 5],
+          [D.anomalies.length, "Pattern flags", 2],
+          [D.assumptions.length, "Assumptions", 3],
+          [alerts.length, "Checks to review", 4],
+        ];
+        main.innerHTML =
+          banner(
+            "Workbook review",
+            S.sheets.length +
+              " sheets   ·   " +
+              number(S.cells) +
+              " occupied cells   ·   " +
+              S.tables +
+              " parsed tables",
+            pill(
+              S.valid ? "Source parsed" : "Review source errors",
+              S.valid ? "ok" : "bad",
+            ),
+          ) +
+          `<div class="cards">${stats.map(([v, name, i]) => `<button class="stat" data-tab="${i}"><span>↗</span>${name}<strong>${number(v)}</strong></button>`).join("")}</div>` +
+          `<div class="pair">${panel(
+            "Review queue",
+            table(
+              ["Source", "Signal", "Evidence"],
+              issues
+                .slice(0, 5)
+                .map(([id, label, desc]) => [
+                  jump(id),
+                  pill(label, "warn"),
+                  esc(short(desc, 120)),
+                ]),
+              "No analysis flags. Review source findings below.",
+            ),
+            route(2, "All signals"),
+          )}
+ ${panel(
+   "Most direct dependents",
+   topSources.length
+     ? `<div class="pad"><p>Follow the cells used by the most formulas.</p>${topSources
+         .slice(0, 6)
+         .map(
+           ([id, v]) =>
+             `<div class="rank">${jump(id)}${bar((100 * v.length) / topSources[0][1].length)}<b>${v.length}</b></div>`,
+         )
+         .join("")}</div>`
+     : empty("No static links."),
+   route(1, "Explore"),
+ )}</div>` +
+          panel(
+            "Calculation coverage",
+            `<div class="pad row"><b>${rows.length - unavailable.length} of ${rows.length} formulas computed</b>${bar(rows.length ? 100 * (1 - unavailable.length / rows.length) : 0)}<span>${mismatches.length} cache differences · ${G.partial.length} partial traces · ${G.cycles.length} cyclic groups</span></div>`,
+            route(5, "Inspect"),
+          ) +
+          '<div class="spacer"></div>' +
+          panel(
+            "Source findings",
+            `<div class="pad">${D.findings.length} compiler notices, including ${D.findings.filter((f) => f.severity === "error").length} validation errors. Review flags independently of source validation.</div>`,
+            route(2, "Inspect"),
+          );
+      }
+      function list(title, sub, groups) {
+        main.innerHTML =
+          banner(title, sub) +
+          `<div class="toolbar">${groups.map(([name, data], i) => `<button data-mode="${i}" aria-pressed="${mode === i}">${esc(name)} · ${data.length}</button>`).join("")}<input id="filter" placeholder="Filter records…" aria-label="Filter records"></div><section class="panel" id="listing"></section>`;
+        const [, data, headers, describe] = groups[mode];
+        let offset = 0,
+          filtered = data;
+        function paint() {
+          const target = document.getElementById("listing");
+          target.innerHTML =
+            table(headers, filtered.slice(offset, offset + 40).map(describe)) +
+            `<div class="row"><small>${filtered.length ? offset + 1 : 0}–${Math.min(offset + 40, filtered.length)} of ${filtered.length}</small><div><button class="control" id="prev" ${offset ? "" : "disabled"}>Previous</button> <button class="control" id="next" ${offset + 40 < filtered.length ? "" : "disabled"}>Next</button></div></div>`;
+          document.getElementById("prev").onclick = () => {
+            offset -= 40;
+            paint();
+          };
+          document.getElementById("next").onclick = () => {
+            offset += 40;
+            paint();
+          };
+        }
+        document.getElementById("filter").oninput = (e) => {
+          let query = e.target.value.toLowerCase();
+          offset = 0;
+          filtered = data.filter((v) =>
+            JSON.stringify(v).toLowerCase().includes(query),
+          );
+          paint();
+        };
+        paint();
+      }
+
+      function syntax(root) {
+        let count = 0;
+        function branch(n, depth) {
+          if (!n || ++count > 100 || depth > 12)
+            return '<span class="soft">…</span>';
+          const children = [
+            n.left,
+            n.right,
+            n.operand,
+            ...(n.args || []),
+            ...(n.rows || []).flat(),
+          ].filter(Boolean);
+          const label = n.name ?? n.op ?? n.text ?? n.value ?? "";
+          const out = [];
+          for (const c of children) {
+            out.push(branch(c, depth + 1));
+            if (count > 100) break;
+          }
+          return `<div class="tree"><code>${esc(n.type)} ${esc(short(String(label), 100))}</code>${out.join("")}</div>`;
+        }
+        return root
+          ? branch(root, 0)
+          : "<p>No syntax tree available for this cell.</p>";
+      }
+      function trace() {
+        if (!active) {
+          main.innerHTML = empty("No occupied cells.");
+          return;
+        }
+        const prec = G.precedents[active] || [],
+          deps = G.dependents[active] || [];
+        const item = (id, focus = false) => {
+          const desc =
+            formula(id) ||
+            (input(id) ? "Stored value" : "Unoccupied or removed");
+          return `<button class="node ${focus ? "current" : ""}" data-cell="${esc(id)}"><b>${esc(id)}</b><span>${esc(short(desc, focus ? 240 : 64))}</span><strong>${money(id)}</strong></button>`;
+        };
+        const side = (title, items) =>
+          `<div><div class="eyebrow">${title} · ${items.length}</div><div style="max-height:320px;overflow:auto">${
+            items.length
+              ? items
+                  .slice(0, 300)
+                  .map((i) => item(i))
+                  .join("")
+              : empty("None found")
+          }${items.length > 300 ? empty("First 300 shown. Use the graph file for all links.") : ""}</div></div>`;
+        const calc = R[active],
+          partial = G.partial_reasons?.[active];
+        main.innerHTML =
+          banner(
+            "Dependency explorer",
+            "Select a cell on either side to follow the calculation. Links show direct static references.",
+          ) +
+          `<form class="toolbar" id="lookup"><button type="button" id="back" ${historyCells.length ? "" : "disabled"}>← Back</button><input list="cells" aria-label="Cell address" value="${esc(active)}"><datalist id="cells"></datalist><button class="primary">Trace cell</button><span role="status"></span></form>` +
+          (partial
+            ? warning("Partial graph for this cell · " + partial.join(", "))
+            : "") +
+          (G.cycles.some((g) => g.includes(active))
+            ? warning("This cell is in a circular dependency group.")
+            : "") +
+          `<section class="panel pad"><div class="flow">${side("Inputs", prec)}<div class="arrow">→</div><div><div class="eyebrow">Selected cell</div>${item(active, true)}</div><div class="arrow">→</div>${side("Used by", deps)}</div></section><div class="spacer"></div>
+ <div class="pair">${panel("Formula structure", '<div class="pad scroller">' + syntax(T[active]) + "</div>")}
+ ${panel(
+   "Cell evidence",
+   table(
+     ["Property", "Value"],
+     [
+       ["Source", esc(active)],
+       ["Expression", "<code>" + esc(formula(active)) + "</code>"],
+       ["Stored", esc(input(active)?.value)],
+       ["Computed", esc(calc?.value)],
+       ["Status", status(calc?.status ?? "input")],
+       ["Pattern ID", "<code>" + esc(G.fingerprints[active]) + "</code>"],
+     ],
+   ),
+ )}</div>`;
+        document.getElementById("back").onclick = () => {
+          active = historyCells.pop();
+          trace();
+        };
+        const form = document.getElementById("lookup"),
+          box = form.querySelector("input");
+        box.onclick = () => box.select();
+        box.oninput = () => {
+          const q = box.value.toLowerCase(),
+            choices = [];
+          for (const id of Object.keys(D.cells)) {
+            if (id.toLowerCase().includes(q)) choices.push(id);
+            if (choices.length >= 40) break;
+          }
+          document.getElementById("cells").innerHTML = choices
+            .map((c) => `<option value="${esc(c)}"></option>`)
+            .join("");
+        };
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          const q = box.value.toLowerCase();
+          const id = Object.keys(D.cells).find((c) => c.toLowerCase() === q);
+          if (id) openCell(id);
+          else form.querySelector("span").textContent = "No source cell found.";
+        };
+      }
+      function scenarios() {
+        main.innerHTML = banner(
+          "Sensitivity analysis",
+          "Compare a saved scenario with the recalculated base case. Bars show absolute changes in stored units. Compare like units only.",
+        );
+        if (!D.sensitivity.length) {
+          main.innerHTML += empty(
+            "Run the report with --scenarios and a JSON file of input overrides.",
+          );
+          return;
+        }
+        const sample = D.sensitivity[scenario];
+        const affected = Object.entries(sample.outputs).sort(
+          (a, b) =>
+            Math.abs(Number(b[1].delta) || 0) -
+            Math.abs(Number(a[1].delta) || 0),
+        );
+        const max =
+          Math.max(
+            0,
+            ...affected
+              .slice(0, 1)
+              .map(([, r]) => Math.abs(Number(r.delta)) || 0),
+          ) || 1;
+        main.innerHTML +=
+          `<div class="toolbar">${D.sensitivity.map((s, i) => `<button data-scenario="${i}" aria-pressed="${i === scenario}">${esc(s.name)}</button>`).join("")}</div>` +
+          panel(
+            "Input overrides",
+            table(
+              ["Source", "Original", "Scenario"],
+              Object.entries(sample.inputs).map(([id, v]) => [
+                jump(id),
+                money(id),
+                esc(v),
+              ]),
+            ),
+          ) +
+          '<div class="spacer"></div>' +
+          panel(
+            "Formula impact",
+            table(
+              [
+                "Cell",
+                "Base case",
+                "Scenario",
+                "Change",
+                "Magnitude",
+                "Status",
+              ],
+              affected
+                .slice(0, 100)
+                .map(([id, r]) => [
+                  jump(id),
+                  money(id),
+                  esc(number(r.value)),
+                  esc((Number(r.delta) > 0 ? "+" : "") + number(r.delta)),
+                  r.delta != null
+                    ? bar(
+                        (100 * Math.abs(Number(r.delta))) / max,
+                        Number(r.delta) < 0,
+                      )
+                    : "—",
+                  status(r.status),
+                ]),
+            ),
+            pill(
+              affected.length > 100
+                ? "Top 100 of " + affected.length
+                : affected.length + " outputs",
+            ),
+          );
+      }
+      function show() {
+        nav.innerHTML = pageNames
+          .map(
+            (p, i) =>
+              `<button data-tab="${i}" aria-current="${i === tab}">${p}</button>`,
+          )
+          .join("");
+        switch (tab) {
+          case 0:
+            overview();
+            break;
+          case 1:
+            trace();
+            break;
+          case 2:
+            list(
+              "Formula patterns",
+              "Check departures from neighboring formulas. Confidence describes the pattern evidence, not the probability of an error.",
+              [
+                [
+                  "All signals",
+                  issues,
+                  ["Cell", "Signal", "Evidence"],
+                  ([c, a, d]) => [jump(c), pill(a, "warn"), esc(d)],
+                ],
+                [
+                  "Outliers",
+                  D.anomalies,
+                  ["Cell", "Pattern", "Evidence", "Confidence"],
+                  (r) => [
+                    jump(r.cell),
+                    pill(r.code, "warn"),
+                    esc(r.detail),
+                    esc(r.confidence),
+                  ],
+                ],
+                [
+                  "Cycles",
+                  G.cycles,
+                  ["Group", "Cells"],
+                  (c) => [
+                    pill(c.length + " cells", "bad"),
+                    c.map((i) => jump(i)).join(" "),
+                  ],
+                ],
+                [
+                  "Fingerprints",
+                  Object.entries(G.fingerprints),
+                  ["Cell", "Expression", "Relative pattern ID"],
+                  ([id, s]) => [
+                    jump(id),
+                    esc(formula(id)),
+                    `<code>${esc(s)}</code>`,
+                  ],
+                ],
+                [
+                  "Sheet impact",
+                  Object.entries(G.sheet_consumers),
+                  ["Input sheet", "External consumers", "Direct formula users"],
+                  ([name, ids]) => [
+                    esc(name),
+                    ids.length,
+                    ids
+                      .slice(0, 50)
+                      .map((i) => jump(i))
+                      .join(" ") + (ids.length > 50 ? " …" : ""),
+                  ],
+                ],
+                [
+                  "Components",
+                  G.components,
+                  ["Linked cells", "Connected group · first 30 cells"],
+                  (ids) => [
+                    ids.length,
+                    ids
+                      .slice(0, 30)
+                      .map((i) => jump(i))
+                      .join(" "),
+                  ],
+                ],
+                [
+                  "Outputs",
+                  G.terminal_formulas,
+                  ["No direct users", "Formula"],
+                  (id) => [jump(id), esc(formula(id))],
+                ],
+                [
+                  "Source findings",
+                  D.findings,
+                  ["Location", "Severity", "Finding", "Detail"],
+                  (r) => [
+                    esc(r.location),
+                    pill(r.severity, r.severity === "error" ? "bad" : "warn"),
+                    esc(pretty(r.code)),
+                    esc(r.detail),
+                  ],
+                ],
+              ],
+            );
+            break;
+          case 3:
+            list(
+              "Assumptions",
+              "Review literal values in formulas and inputs inferred from nearby labels and financial arguments.",
+              [
+                [
+                  "Candidates",
+                  D.assumptions,
+                  ["Cell", "Role", "Value", "Evidence", "Confidence"],
+                  (r) => [
+                    jump(r.cell),
+                    pill(r.role),
+                    esc(r.value),
+                    esc(r.detail),
+                    esc(r.confidence),
+                  ],
+                ],
+              ],
+            );
+            break;
+          case 4:
+            list(
+              "Financial statements",
+              "Check identities against comparable periods and units. Missing inputs can prevent a check from running.",
+              [
+                [
+                  "Checks",
+                  D.checks,
+                  ["Cell", "Check", "Result", "Evidence"],
+                  (r) => [
+                    jump(r.cell),
+                    esc(pretty(r.code)),
+                    status(r.status),
+                    esc(r.detail),
+                  ],
+                ],
+                [
+                  "Recognized metrics",
+                  M,
+                  ["Source", "Metric", "Period", "Amount", "Unit", "Evidence"],
+                  (r) => [
+                    jump(r.cell),
+                    esc(pretty(r.metric)),
+                    esc(r.period),
+                    esc(number(r.value)),
+                    esc(r.unit),
+                    esc(r.detail),
+                  ],
+                ],
+              ],
+            );
+            break;
+          case 5: {
+            const showCalc = ([id, r]) => [
+              jump(id),
+              "<code>" + esc(formula(id)) + "</code>",
+              esc(r.cached),
+              esc(r.value),
+              r.mismatch ? pill("Mismatch", "bad") : status(r.status),
+              esc(
+                r.status !== "ok"
+                  ? "Review the formula"
+                  : r.cached == null
+                    ? "No cache"
+                    : r.mismatch
+                      ? "Review difference"
+                      : "Within tolerance",
+              ),
+            ];
+            const h = [
+              "Cell",
+              "Source formula",
+              "Stored cache",
+              "Recalculated",
+              "Status",
+              "Cache review",
+            ];
+            list(
+              "Recalculation",
+              "Inspect the supported formula subset and compare computed values with stored workbook caches.",
+              [
+                ["All", rows, h, showCalc],
+                ["Differences", mismatches, h, showCalc],
+                ["Unavailable", unavailable, h, showCalc],
+              ],
+            );
+            break;
+          }
+          case 6:
+            scenarios();
+            break;
+          case 7: {
+            if (!C) {
+              main.innerHTML = banner(
+                "Version comparison",
+                "Run the report with --compare and an earlier workbook to inspect changes.",
+              );
+              break;
+            }
+            const describe = (v) =>
+              !v
+                ? "—"
+                : [
+                    v.formula || "",
+                    v.value != null
+                      ? (v.formula ? "cache " : "") + String(v.value)
+                      : "",
+                    v.type,
+                    v.format,
+                    Object.keys(v.attributes).length
+                      ? JSON.stringify(v.attributes)
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+            list(
+              "Version comparison",
+              C.baseline +
+                "  →  " +
+                C.current +
+                "   ·   Matched by worksheet and address. Moved rows can appear as many changes.",
+              [
+                [
+                  "Cell changes",
+                  C.changes,
+                  ["Source", "Changed", "Before", "After"],
+                  (r) => [
+                    jump(r.cell),
+                    pill(r.fields.join(", "), "warn"),
+                    esc(describe(r.before)),
+                    esc(describe(r.after)),
+                  ],
+                ],
+                [
+                  "Changed results",
+                  C.outputs,
+                  ["Cell", "Before", "After", "Delta"],
+                  (r) => [
+                    jump(r.cell),
+                    esc(r.before ?? r.from_status),
+                    esc(r.after ?? r.to_status),
+                    esc(r.delta),
+                  ],
+                ],
+                [
+                  "Structure",
+                  C.structure,
+                  ["Property", "Before", "After"],
+                  (r) => [
+                    esc(r.subject),
+                    esc(plain(r.before)),
+                    esc(plain(r.after)),
+                  ],
+                ],
+              ],
+            );
+            break;
+          }
+        }
+      }
+      function openCell(id) {
+        if (active && active !== id) historyCells.push(active);
+        active = id;
+        tab = 1;
+        show();
+        window.scrollTo(0, 0);
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const d = b.dataset;
+        if (d.cell !== undefined) {
+          openCell(d.cell);
+          return;
+        }
+        if (d.tab !== undefined) {
+          tab = +d.tab;
+          mode = 0;
+          show();
+          window.scrollTo(0, 0);
+        }
+        if (d.mode !== undefined) {
+          mode = +d.mode;
+          show();
+        }
+        if (d.scenario !== undefined) {
+          scenario = +d.scenario;
+          show();
+        }
+      });
+      show();
+    </script>
+  </body>
+</html>

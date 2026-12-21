@@ -41,6 +41,9 @@ def bounded_audit(
     budget: Budget = Budget(),
     strict_layout: bool = False,
     trace: str | None = None,
+    report: bool = False,
+    baseline: Path | None = None,
+    scenarios: Path | None = None,
 ) -> tuple[str, bool]:
     """Run the installed package with private scratch space, no inherited stdin or secrets."""
     if os.name != "posix":
@@ -57,8 +60,18 @@ def bounded_audit(
         str(budget.memory_bytes),
         "1" if strict_layout else "0",
     ]
-    if trace is not None:
-        cmd.append(trace)
+    if report:
+        if trace is not None:
+            raise ValueError("Choose a trace or a report")
+        cmd.extend(
+            [
+                "report",
+                str(baseline.resolve()) if baseline else "",
+                str(scenarios.resolve()) if scenarios else "",
+            ]
+        )
+    elif trace is not None:
+        cmd.extend(["trace", trace])
     with (
         tempfile.TemporaryDirectory(prefix="uwc-") as tmp,
         tempfile.TemporaryFile(dir=tmp) as result,
@@ -103,7 +116,7 @@ def bounded_audit(
 def _worker() -> int:
     import resource
 
-    path, schema, cpu, output, memory, strict, *trace = sys.argv[1:]
+    path, schema, cpu, output, memory, strict, *options = sys.argv[1:]
     ceilings = {
         resource.RLIMIT_CPU: int(cpu),
         resource.RLIMIT_FSIZE: int(output),
@@ -124,7 +137,18 @@ def _worker() -> int:
             schema=Schema.load(Path(schema)) if schema else None,
             strict_layout=strict == "1",
         )
-        data = (trace_formula(res, trace[0]) if trace else audit(res)).encode("utf-8")
+        if options and options[0] == "report":
+            from .report import _json, build_report, read_scenarios
+
+            baseline = compile_workbook(Path(options[1])) if options[1] else None
+            scenarios = read_scenarios(Path(options[2])) if options[2] else None
+            data = _json(
+                build_report(res, baseline=baseline, scenarios=scenarios)
+            ).encode("utf-8")
+        else:
+            data = (trace_formula(res, options[1]) if options else audit(res)).encode(
+                "utf-8"
+            )
         if len(data) > int(output):
             return 3
         sys.stdout.buffer.write(data)

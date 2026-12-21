@@ -8,7 +8,7 @@ Keep the original bytes. Formatting is recorded as evidence without rendering Ex
 
 - Blank rows and columns can split a logical dataset. Touching regions can fuse without Excel declarations. Undeclared one-column regions stay in metadata. Standard declared tables with headers use the worksheet’s local table parts and support a single column. A singleton leading row can be a title or an incomplete header. Sparse internal rows, repeated sections, unmerged levels and free-form notes require review.
 - Labels in the first field matching Total, Grand Total or Subtotal are reserved by the heuristic. A legitimate record with one of those labels can be misclassified. Subtotals sum detail rows since the last aggregate. Totals sum all preceding detail rows. Reconciliation defaults to exact equality. An explicitly bound numeric field can allow an absolute decimal tolerance. Arithmetic reconciliation uses row roles. Formula tracing is independent of reconciliation. Mixed observed tags, nulls or nonnumeric inputs can prevent checks. Absent tags do not establish compatible units.
-- Formulas are inert. Cache freshness is unknowable. The [formula trace](formulas.md) can reconstruct supported shared followers while preserving their original formula attributes and empty bodies. Caches can feed profiles and checks and always produce warnings. Treat missing caches as unknown. Excel serial 60 under the 1900 system is flagged. Numeric date conversion uses the openpyxl date convention with millisecond rounding. Ambiguous date strings remain text.
+- The default audit and trace leave formulas inert. The opt-in [report](report.md) uses a restricted evaluator. Cache freshness is unknowable. The [formula trace](formulas.md) can reconstruct supported shared followers while preserving their original formula attributes and empty bodies. Caches can feed profiles and checks and always produce warnings. Treat missing caches as unknown. Excel serial 60 under the 1900 system is flagged. Numeric date conversion uses the openpyxl date convention with millisecond rounding. Ambiguous date strings remain text.
 - Tokens and symbols are limited hints. No exchange rates, inferred currency from locale, fuzzy aliases, scale adjustments or automatic parsing of text numbers. Ambiguous symbols and mixed columns require review. A selected schema can make missing values, wrong types, duplicates, ambiguous matches or unit conflicts validation errors.
 - `valid` only reports whether an error finding exists. False positives may survive. Never publish an unreviewed inferred schema on this signal alone.
 
@@ -54,7 +54,7 @@ For C occupied cells, G admitted grid and merge positions and F schema fields, g
 With Docker running in Linux container mode, build the image once and run it on a local workbook. Use a new output path because shell redirection truncates existing files.
 
 ```sh
-docker build -t uwc-local:0.4.0 .
+docker build -t uwc-local:0.7.0 .
 scripts/isolated-audit fixtures/dev/mixed.xlsx > isolated.json
 python -m evaluation.check_container
 ```

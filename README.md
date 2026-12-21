@@ -4,7 +4,7 @@
 
 Turn XLSX workbooks into typed records, CSV files and a JSON audit with a source cell for every value. The `uwc` command and Python library run offline after installation. Excel is optional.
 
-Version 0.4.0 adds [formula tracing](docs/formulas.md). Inspect the inputs to a financial calculation, see other formulas that use a cell, or explore the tokens and source ranges in the JSON audit.
+Version 0.7.0 adds an offline [financial review dashboard](docs/report.md). Trace a payment to its inputs, spot formula changes, check financial identities and compare the effects of different scenarios. [Download the demo and walkthrough](https://github.com/Dillonddraven/excel-workbook-complier/releases/tag/v0.7.0).
 
 ## Quick start
 
@@ -24,6 +24,25 @@ uwc input.xlsx --strict-layout --bounded --output review.json
 ```
 
 Exit code 1 means the audit contains errors. Inspect `findings` and `parsed.deferred` before loading any records. The bounded worker requires POSIX. For unfamiliar files see [container isolation](docs/operations.md#isolated-audits).
+
+## Review a financial model
+
+Generate a fictional property model and a prior version, then compile the report into a fresh directory. On Windows, omit `--bounded`.
+
+```sh
+python examples/property.py
+uwc demo-output/Parkview.xlsx --bounded --report demo-output/review --compare demo-output/Original.xlsx --scenarios demo-output/scenarios.json
+```
+
+Open `demo-output/review/audit-report.html` locally. Select `Operations!E4` to see why reported income is $5,000 too high. Follow the links to the prior year's expenses and the affected cash flow. Under Scenarios, choose Higher rate to see annual debt service increase by $11,481.12.
+
+A successful compilation can include failed accounting checks. Inspect the findings and calculation coverage before using the results. Reports can expose hidden workbook data. Keep them private.
+
+- [Report files, API and operating limits](docs/report.md)
+- [Dependencies and pattern flags](docs/graph.md)
+- [Financial metrics and checks](docs/metrics.md)
+- [Recalculation, syntax trees and scenarios](docs/calculation.md)
+- [Independent review and cross-votes](docs/review-0.7.md)
 
 ## Trace a financial calculation
 
@@ -47,7 +66,7 @@ Summary!B3  =B2*12  [uncached]
     Inputs!B4 = 12000
 ```
 
-These are static references. The compiler never calculates a formula or opens an external workbook. See the [supported functions and limits](docs/formulas.md).
+The trace and default audit inspect static references. Only the extended report requests recalculation. Linked workbooks stay closed. See the [supported functions and limits](docs/formulas.md).
 
 ## Development setup
 

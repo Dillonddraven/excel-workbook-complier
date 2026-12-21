@@ -1,4 +1,4 @@
-# Formula tracing in 0.4.0
+# Formula tracing
 
 Use a trace to answer two questions. Which inputs appear in this calculation? Which formulas directly reference this input? Trace any worksheet cell, including cells in hidden sheets or outside tables. Quoting the entire location in the shell protects dollar signs and spaces.
 
@@ -10,6 +10,8 @@ uwc demo-output/finance.xlsx --output demo-output/finance.json
 ```
 
 The first command builds an example. The next traces XNPV to the annual rate, cash flows and dates. Starting from a single cash flow shows both XIRR and XNPV as direct dependents. The final command writes the full audit. Normal workbook validation exit codes still apply, so a trace can be present even if the workbook has no detected tables. The bounded worker supports text traces. The container wrapper always emits JSON.
+
+Use the [financial review report](report.md) for syntax trees and graph analysis. A computed range end such as `B2:INDEX(C2:C10,3)` retains the static endpoint and marks the trace partial.
 
 ## Use the Python API
 
