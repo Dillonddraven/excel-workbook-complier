@@ -32,7 +32,7 @@ def matches(cell, expected):
     return type(cell.value) is type(expected) and cell.value == expected
 
 
-def score(*, fresh=False):
+def score(*, fresh=False, strict_layout=False):
     data = DATA.parent / "fresh" if fresh else DATA
     manifest = "fresh.sha256" if fresh else "frozen.sha256"
     for line in (EVAL / manifest).read_text().splitlines():
@@ -49,7 +49,9 @@ def score(*, fresh=False):
         path = data / f"{name}.xlsx"
         if spec["sha256"] != digest(path):
             raise ValueError(f"Changed fixture {name}")
-        res = compile_workbook(path, schema=schema)
+        res = compile_workbook(path, schema=schema, strict_layout=strict_layout)
+        if strict_layout:
+            counts["deferred"] += len(res.parsed.deferred)
         expected = {t[0]: t[1:] for t in spec["tables"]}
         tables = {
             t.bounds: (t, d)
@@ -138,7 +140,7 @@ def score(*, fresh=False):
         }
         for _ in range(REPEATS):
             start = perf_counter_ns()
-            compile_workbook(path, schema=schema)
+            compile_workbook(path, schema=schema, strict_layout=strict_layout)
             durations.append((perf_counter_ns() - start) / 1e6)
     return {
         "environment": {
@@ -173,4 +175,12 @@ if __name__ == "__main__":
     parser.add_argument(
         "--fresh", action="store_true", help="Score the separate v0.2 synthetic cases"
     )
-    print(json.dumps(score(fresh=parser.parse_args().fresh), indent=2))
+    parser.add_argument(
+        "--strict-layout",
+        action="store_true",
+        help="Measure the cost of withholding uncertain candidates",
+    )
+    args = parser.parse_args()
+    print(
+        json.dumps(score(fresh=args.fresh, strict_layout=args.strict_layout), indent=2)
+    )

@@ -6,7 +6,7 @@ The reader supports a subset of transitional XLSX with conventional workbook, st
 
 Keep the original bytes. Formatting is recorded as evidence without rendering Excel's conditional styles, row height, widths or themes. The compiler does not model comments, drawings, pivot caches, embedded objects, names, chart sheets or linked workbook contents. It ignores unmodeled parts or rejects an unsupported layout. It cannot round-trip an XLSX. Legacy XLS, XLSB, password-protected packages, strict OOXML and macros are outside scope.
 
-- Blank rows and columns can split a logical dataset. Touching tables can fuse. One-column tables are retained as metadata. A singleton leading row can be a title or an incomplete header. Sparse internal rows, repeated sections, unmerged levels and free-form notes require review.
+- Blank rows and columns can split a logical dataset. Touching regions can fuse without Excel declarations. Undeclared one-column regions stay in metadata. Standard declared tables with headers use the worksheet’s local table parts and support a single column. A singleton leading row can be a title or an incomplete header. Sparse internal rows, repeated sections, unmerged levels and free-form notes require review.
 - Labels in the first field matching Total, Grand Total or Subtotal are reserved by the heuristic. A legitimate record with one of those labels can be misclassified. Subtotals sum detail rows since the last aggregate. Totals sum all preceding detail rows. Reconciliation defaults to exact equality. An explicitly bound numeric field can allow an absolute decimal tolerance. There is no sign convention, automatic group inference or per-formula dependency analysis. Mixed observed tags, nulls or nonnumeric inputs can prevent checks. Absent tags do not establish compatible units.
 - Formulas are inert. Cache freshness is unknowable. Shared formula followers can have attributes without a formula body. Caches can feed profiles and checks and always produce warnings. Treat missing caches as unknown. Excel serial 60 under the 1900 system is flagged. Numeric date conversion uses the openpyxl date convention with millisecond rounding. Ambiguous date strings remain text.
 - Tokens and symbols are limited hints. No exchange rates, inferred currency from locale, fuzzy aliases, scale adjustments or automatic parsing of text numbers. Ambiguous symbols and mixed columns require review. A selected schema can make missing values, wrong types, duplicates, ambiguous matches or unit conflicts validation errors.
@@ -49,10 +49,24 @@ The API returns a UTF-8 JSON string and a separate validity flag. A validation f
 
 For C occupied cells, G admitted grid and merge positions and F schema fields, geometry sorting is roughly O(C log C), built-in proposal scans and table construction scale with G, and direct alias matching scans each field against every column and alias. These estimates assume bounded token lengths. Reconciliation uses running sums. Memory includes ZIP bytes, XML, raw and parsed structures, plus a second nested object graph and JSON text during audit export. Large shared strings and repeated headers can dominate. SQLite writes append and repeat on retries. The registry appends one SQLite row per approval and checks the expected revision inside an immediate transaction when supplied. Without that argument, writes are unconditional. Reviewer names are caller-supplied. Local database owners can edit history outside the API.
 
+## Isolated audits
+
+With Docker running in Linux container mode, build the image once and run it on a local workbook. Use a new output path because shell redirection truncates existing files.
+
+```sh
+docker build -t uwc-local:0.3.0 .
+scripts/isolated-audit fixtures/dev/mixed.xlsx > isolated.json
+python -m evaluation.check_container
+```
+
+The wrapper feeds a regular file over stdin. No host directories are mounted. The container runs as an unprivileged user with a read-only root filesystem, no network, dropped capabilities, one CPU, a 1 GiB memory limit and 96 MiB of temporary space. It uses the bounded worker with strict layout review. The audit uses the placeholder filename `input.xlsx` and preserves the source digest. Exit codes 0, 1 and 2 follow the CLI. Docker itself may return other codes. The image build needs network access. Runtime requires a local image and a Docker host that enforces resource limits.
+
+The container test exercises accepted, deferred, malformed and oversized expanded inputs. The worker deadline starts after the input has arrived. A public upload service would also need request limits, authentication, host hardening, retention controls and monitoring.
+
 ## Prioritized roadmap
 
-1. **P0 · Improve abstention and review.** Collect newly labeled metadata blocks, unmerged multilevel headings, genuine text tables, sparse endings and two-column edge cases. Expose competing proposals and confidence evidence. Measure precision, coverage and review load on a new holdout.
-2. **P0 · Establish upload isolation.** Run the bounded worker inside a privilege-separated container and enforce memory limits across platforms. Exercise malformed packages and expansion cases in isolation, audit parser dependencies and measure peak memory before accepting arbitrary uploads.
+1. **P0 · Calibrate review decisions.** Collect independently labeled workbooks to measure the precision and coverage of strict layout review and styled headings.
+2. **P0 · Validate any future upload service.** Test host-specific isolation, admission controls, concurrency and peak memory before deploying an endpoint.
 3. **P1 · Make approvals auditable.** Add authenticated reviewer identity, schema diffs, an explicit approval queue and replayable configuration snapshots to the local revision history.
 4. **P1 · Extend semantic contracts.** Introduce reviewed scale and unit transformations with conversion provenance, richer date policies, relationship constraints, subtotal scopes and documented rounding tolerances. Keep finance vocabulary in extensions.
 5. **P2 · Scale ingestion and export.** Benchmark representative large sheets, stream XML and audit events, add chunked typed storage, idempotent database loads and batch-level reconciliation. Keep raw evidence independently addressable.

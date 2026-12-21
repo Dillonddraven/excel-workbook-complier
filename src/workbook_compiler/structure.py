@@ -15,6 +15,7 @@ from .model import (
     Book,
     Cell,
     Column,
+    DeferredLayout,
     Finding,
     Parsed,
     Position,
@@ -81,8 +82,14 @@ def _groups(points: list[Position], axis: int) -> list[list[Position]]:
     return result
 
 
-def _regions(sheet: Sheet, anchors: dict[Position, Position]) -> list[Region]:
-    points = [(c.row, c.column) for c in sheet.cells.values() if c.occupied]
+def _regions(
+    sheet: Sheet, anchors: dict[Position, Position], reserved: set[Position]
+) -> list[Region]:
+    points = [
+        (c.row, c.column)
+        for c in sheet.cells.values()
+        if c.occupied and (c.row, c.column) not in reserved
+    ]
     regions = []
     for band in _groups(points, 0):
         for strip in _groups(band, 1):
@@ -342,6 +349,25 @@ def _close_scores(a: Layout, b: Layout) -> bool:
     )
 
 
+def _styled_header(region: Region, transpose: bool) -> bool:
+    """Look for a uniform heading style absent from two populated records."""
+    h, w = region.shape(transpose)
+    if h < 3:
+        return False
+    styles = {c.style for j in range(w) if (c := region.at(0, j, transpose))}
+    if len(styles) != 1 or 0 in styles:
+        return False
+    for i in (1, 2):
+        body = [
+            c.style
+            for j in range(w)
+            if (c := region.at(i, j, transpose)) and c.occupied
+        ]
+        if len(body) < 2 or not styles.isdisjoint(body):
+            return False
+    return True
+
+
 class Labels:
     def __init__(self, transpose: bool = False):
         self.transpose = transpose
@@ -397,6 +423,14 @@ class Labels:
             descriptive = sum(bool(re.search(r"[^\W\d_]{3}", v)) for v in labels)
             score += 0.16 * descriptive / len(labels)
             score += 0.12 * any(any(evidence(v)) for v in labels)
+        if (
+            depth == 1
+            and len(labels) == w
+            and all(labels)
+            and _styled_header(region, t)
+        ):
+            score += 0.35
+            reason = "styled_header"
         before_penalty = round(score, 6)
         if h == depth + 1 and w > 2:
             score -= 0.09
@@ -503,13 +537,67 @@ def _assemble(
     return Table(name, bounds, strategy, tuple(columns), tuple(rows), proposals)
 
 
+def _declared(
+    sheet: Sheet,
+    anchors: dict[Position, Position],
+    remaining: int,
+    issues: list[Finding],
+) -> tuple[list[Region], set[Position]]:
+    """Reserve full Excel ranges before inferring any neighboring regions."""
+    reserved: set[Position] = set()
+    regions = []
+    for definition in sheet.excel_tables:
+        left, top, right, bottom = merge_bounds(definition.bounds)
+        area = (bottom - top + 1) * (right - left + 1)
+        if len(reserved) + area > remaining:
+            raise InputError("Declared table area exceeds grid limit")
+        where = f"{sheet.name}!{definition.bounds}"
+        last = top
+        for row in range(top, bottom + 1):
+            for col in range(left, right + 1):
+                pos = (row, col)
+                if pos in reserved or pos in anchors:
+                    raise InputError("Overlapping Excel table or merge")
+                reserved.add(pos)
+                cell = sheet.cells.get(address(row, col))
+                if row <= bottom - definition.total_rows and cell and cell.occupied:
+                    last = row
+        if not definition.header_rows:
+            issues.append(
+                Finding(
+                    "headerless_table",
+                    "Retained as metadata for review",
+                    where,
+                    "error",
+                )
+            )
+            continue
+        if definition.total_rows:
+            issues.append(
+                Finding(
+                    "excel_totals_row",
+                    "Excel totals retained separately as metadata",
+                    where,
+                )
+            )
+        if last == top:
+            issues.append(
+                Finding("empty_table", "No populated records in declared table", where)
+            )
+            continue
+        regions.append(Region(sheet, top, left, last, right, anchors))
+    return regions, reserved
+
+
 def parse(
     book: Book,
     issues: list[Finding],
     strategies: Sequence[Strategy] = DEFAULT,
     limits: Limits = Limits(),
+    *,
+    strict_layout: bool = False,
 ) -> Parsed:
-    tables, metadata = [], []
+    tables, metadata, deferred = [], [], []
     remaining = limits.grid
     label_budget = limits.expanded_bytes
     for sheet in book.sheets:
@@ -531,18 +619,33 @@ def parse(
                         raise InputError("Overlapping merged ranges")
                     anchors[r, c] = (top, left)
         used: set[str] = set()
-        candidates = []
-        for reg in _regions(sheet, anchors):
+        declared, reserved = _declared(sheet, anchors, remaining, issues)
+        remaining -= len(reserved)
+        candidates = declared.copy()
+        for reg in _regions(sheet, anchors, reserved):
             h, w = reg.shape()
             remaining -= h * w
             if remaining < 0:
                 raise InputError("Candidate area exceeds grid limit")
+            if reserved and any(
+                reg.position(i, j) in reserved for i in range(h) for j in range(w)
+            ):
+                issues.append(
+                    Finding(
+                        "overlapping_region",
+                        "Review cells around Excel tables",
+                        f"{sheet.name}!{address(reg.top, reg.left)}",
+                        "error",
+                    )
+                )
+                continue
             candidates.extend(
                 _sections(reg, issues) if strategies is DEFAULT else [reg]
             )
-        for reg in candidates:
+        for index, reg in enumerate(candidates):
             where = f"{sheet.name}!{address(reg.top, reg.left)}"
-            if strategies is DEFAULT and _metadata(reg):
+            explicit = index < len(declared) and strategies is DEFAULT
+            if not explicit and strategies is DEFAULT and _metadata(reg):
                 issues.append(
                     Finding(
                         "likely_metadata",
@@ -551,11 +654,15 @@ def parse(
                     )
                 )
                 continue
-            options = [
-                (s.name, option)
-                for s in strategies
-                if (option := s.propose(reg)) is not None
-            ]
+            options = (
+                [("excel_table", Layout(1.0, reason="excel_table"))]
+                if explicit
+                else [
+                    (s.name, option)
+                    for s in strategies
+                    if (option := s.propose(reg)) is not None
+                ]
+            )
             options.sort(key=lambda pair: -pair[1].score)
             if not options or options[0][1].score < 0.5:
                 issues.append(
@@ -590,7 +697,8 @@ def parse(
                         where,
                     )
                 )
-            if len(options) > 1 and _close_scores(layout, options[1][1]):
+            ambiguous = len(options) > 1 and _close_scores(layout, options[1][1])
+            if ambiguous:
                 issues.append(
                     Finding(
                         "ambiguous_orientation",
@@ -615,6 +723,18 @@ def parse(
                 Proposal(n, opt.score, opt.transpose, opt.depth, opt.reason)
                 for n, opt in options
             )
+            if strict_layout and (ambiguous or layout.score < 0.75):
+                area = f"{address(reg.top, reg.left)}:{address(reg.bottom, reg.right)}"
+                deferred.append(DeferredLayout(sheet.name, area, proposals))
+                issues.append(
+                    Finding(
+                        "layout_review",
+                        "Withheld until layout is reviewed",
+                        f"{sheet.name}!{area}",
+                        "error",
+                    )
+                )
+                continue
             table = _assemble(reg, layout, strategy, issues, proposals)
             label_budget -= sum(len(col.label) for col in table.columns) * len(
                 table.rows
@@ -642,4 +762,6 @@ def parse(
         issues.append(
             Finding("no_tables", "No supported tables detected", book.name, "error")
         )
-    return Parsed(tuple(tables), tuple(metadata), relationships(tables))
+    return Parsed(
+        tuple(tables), tuple(metadata), relationships(tables), tuple(deferred)
+    )

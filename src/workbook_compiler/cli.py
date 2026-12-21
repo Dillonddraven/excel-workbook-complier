@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 from collections.abc import Callable
+from importlib.metadata import version
 from pathlib import Path
 
 from .compiler import compile_workbook
@@ -45,6 +46,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Compile XLSX to an audit document and optional table projections"
     )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version="%(prog)s " + version("universal-workbook-compiler"),
+    )
     parser.add_argument("workbook", type=Path)
     parser.add_argument("--schema", type=Path)
     parser.add_argument("--output", type=Path)
@@ -55,6 +61,11 @@ def main() -> int:
         help="Run audit in a resource-limited POSIX subprocess",
     )
     parser.add_argument("--timeout", type=float, help="Wall seconds for --bounded")
+    parser.add_argument(
+        "--strict-layout",
+        action="store_true",
+        help="Withhold weak or tied layouts for review and return status 1",
+    )
     args = parser.parse_args()
     if args.bounded and args.csv_dir:
         parser.error("--bounded supports audit JSON only")
@@ -68,10 +79,17 @@ def main() -> int:
             budget = (
                 Budget(seconds=args.timeout) if args.timeout is not None else Budget()
             )
-            payload, valid = bounded_audit(args.workbook, args.schema, budget=budget)
+            payload, valid = bounded_audit(
+                args.workbook,
+                args.schema,
+                budget=budget,
+                strict_layout=args.strict_layout,
+            )
         else:
             schema = Schema.load(args.schema) if args.schema else None
-            result = compile_workbook(args.workbook, schema=schema)
+            result = compile_workbook(
+                args.workbook, schema=schema, strict_layout=args.strict_layout
+            )
             payload, valid = audit(result), result.valid
         if args.csv_dir:
             csv_paths = [

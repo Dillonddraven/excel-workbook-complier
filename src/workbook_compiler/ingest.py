@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import posixpath
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
@@ -19,7 +20,7 @@ from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format, is_timedelt
 from openpyxl.utils import coordinate_to_tuple, range_boundaries
 from openpyxl.utils.datetime import MAC_EPOCH, WINDOWS_EPOCH, from_excel, from_ISO8601
 
-from .model import Book, Cell, Finding, Sheet, Value, address
+from .model import Book, Cell, ExcelTable, Finding, Sheet, Value, address
 
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
@@ -93,6 +94,51 @@ def _decode(
             timedelta=is_timedelta_format(fmt),
         )
     return value
+
+
+def _excel_tables(
+    sheet: Element, part: str, xml: Callable[[str], Element], seen: set[str]
+) -> tuple[ExcelTable, ...]:
+    """Read each local table definition at most once. Never follow external targets."""
+    nodes = sheet.findall(NS + "tableParts/" + NS + "tablePart")
+    if not nodes:
+        return ()
+    directory, filename = posixpath.split(part)
+    targets = {}
+    for rel in xml(f"{directory}/_rels/{filename}.rels"):
+        if rel.get("TargetMode", "Internal") != "Internal":
+            continue
+        if not rel.get("Type", "").endswith("/table"):
+            continue
+        rid = rel.attrib["Id"]
+        if rid in targets:
+            raise InputError("Duplicate table relationship")
+        targets[rid] = posixpath.normpath(
+            posixpath.join(directory, rel.attrib["Target"])
+        ).lstrip("/")
+    tables = []
+    for node in nodes:
+        target = targets[node.attrib[REL]]
+        if not target.startswith("xl/tables/") or target in seen:
+            raise InputError("Invalid or repeated table part")
+        seen.add(target)
+        table = xml(target)
+        area = table.attrib["ref"]
+        if table.tag != NS + "table" or len(area) > 32:
+            raise InputError("Invalid table declaration")
+        left, top, right, bottom = bounds(area)
+        headers = int(table.get("headerRowCount", "1"))
+        totals = int(table.get("totalsRowCount", "0"))
+        if not (
+            1 <= left <= right <= 16384
+            and 1 <= top <= bottom <= 1048576
+            and headers in (0, 1)
+            and totals in (0, 1)
+            and headers + totals <= bottom - top + 1
+        ):
+            raise InputError("Invalid table range or row count")
+        tables.append(ExcelTable(area, headers, totals))
+    return tuple(tables)
 
 
 def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book:
@@ -197,11 +243,11 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
                     if not 0 <= idx < len(formats):
                         raise InputError("Invalid style index")
                     fmt = formats[idx]
-                    raw = (
-                        _text(item.find(NS + "is"))
-                        if kind == "inlineStr"
-                        else item.findtext(NS + "v") or None
-                    )
+                    if kind == "inlineStr":
+                        inline = item.find(NS + "is")
+                        raw = _text(inline) if inline is not None else None
+                    else:
+                        raw = item.findtext(NS + "v") or None
                     f = item.find(NS + "f")
                     formula = "=" + (f.text or "") if f is not None else None
                     if len(fmt) > 1024 or len(raw or "") > limits.text:
@@ -289,6 +335,7 @@ def _read(data: bytes, name: str, limits: Limits, issues: list[Finding]) -> Book
                     merges,
                     tuple(hidden),
                     columns,
+                    _excel_tables(sheet, part, xml, seen),
                 )
             )
         return Book(

@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!README.md
+!src/
+!src/workbook_compiler/
+!src/workbook_compiler/**/*.py
+!src/workbook_compiler/*.py
+!scripts/
+!scripts/container_input.py

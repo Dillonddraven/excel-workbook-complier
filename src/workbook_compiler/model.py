@@ -52,6 +52,13 @@ class Cell:
 
 
 @dataclass(frozen=True)
+class ExcelTable:
+    bounds: str
+    header_rows: int
+    total_rows: int
+
+
+@dataclass(frozen=True)
 class Sheet:
     name: str
     state: str
@@ -59,6 +66,7 @@ class Sheet:
     merges: tuple[str, ...]
     hidden_rows: tuple[int, ...]
     hidden_columns: tuple[tuple[int, int], ...]
+    excel_tables: tuple[ExcelTable, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -141,10 +149,18 @@ class Relationship:
 
 
 @dataclass(frozen=True)
+class DeferredLayout:
+    sheet: str
+    bounds: str
+    proposals: tuple[Proposal, ...]
+
+
+@dataclass(frozen=True)
 class Parsed:
     tables: tuple[Table, ...]
     metadata: tuple[Ref, ...]
     relationships: tuple[Relationship, ...] = ()
+    deferred: tuple[DeferredLayout, ...] = ()
 
 
 @dataclass(frozen=True)

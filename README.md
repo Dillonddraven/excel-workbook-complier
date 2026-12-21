@@ -1,10 +1,33 @@
-# Universal Workbook Compiler
+# Excel Workbook Compiler
 
-Local Python library and CLI for turning supported XLSX sheets into inspectable tables, typed records and review findings. Version 0.2.1 is a prototype. It works offline after installation. No external API, Excel installation or model is required.
+[![QA](https://github.com/Dillonddraven/excel-workbook-complier/actions/workflows/qa.yml/badge.svg)](https://github.com/Dillonddraven/excel-workbook-complier/actions/workflows/qa.yml)
 
-## Try it
+Turn XLSX workbooks into typed records, CSV files and a JSON audit with a source cell for every value. The `uwc` command and Python library run offline after installation. Excel is optional.
 
-Use Python 3.11 or newer. The commands below start at the directory containing this README. On this Mac use `/opt/homebrew/bin/python3.12` in place of `python3.12` if needed. The system Python 3.9 is too old.
+Version 0.3.0 recognizes adjacent Excel tables and can withhold uncertain layouts for review. Read the [release notes and QA results](docs/release-0.3.md) for measured limits.
+
+## Quick start
+
+From the repository root with Python 3.11 or newer installed, run the included example.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+uwc fixtures/dev/dispatch.xlsx --output audit.json --csv-dir tables
+```
+
+Open `audit.json` to inspect the three detected tables, warnings and source references. For a workbook of your own, use a fresh output folder. The following command withholds uncertain layouts and writes a reviewable audit.
+
+```sh
+uwc input.xlsx --strict-layout --bounded --output review.json
+```
+
+Exit code 1 means the audit contains errors. Inspect `findings` and `parsed.deferred` before loading any records. The bounded worker requires POSIX. For unfamiliar files see [container isolation](docs/operations.md#isolated-audits).
+
+## Development setup
+
+From the repository root, use Python 3.11 or newer. The examples below use Python 3.12.
 
 ```sh
 python3.12 -m venv .venv
@@ -83,12 +106,12 @@ Run the demo first to create the directory. The caller supplies a stable identit
 |`dataframe(dataset)`|Optional pandas DataFrame with object columns, preserving Python Decimal values.|
 |`write_sqlite(result, connection)`|Append one observation per record and field to a fixed table, including digest, location, row role, kind and JSON scalar. Caller controls transactions and deduplication.|
 
-All row projections include totals. Filter using `dataset.roles` before aggregating. Check `result.valid` and review findings before loading downstream tables. Warnings can indicate a provisional orientation or an unverified formula. Validation alone cannot certify that an inferred structure is correct.
+Row projections include inferred totals. Explicit Excel totals rows remain in metadata. Filter using `dataset.roles` before aggregating. Check `result.valid` and review findings before loading downstream tables. Warnings can indicate a provisional orientation or an unverified formula. Validation alone cannot certify that an inferred structure is correct.
 
 ## Learn and reproduce
 
 - [Architecture, contracts and decisions](docs/architecture.md) includes a sequence diagram, extension example and debugging walkthrough.
-- [Release 0.2 results](docs/release-0.2.md) and [adversarial QA votes](docs/review.md) cover the latest changes.
+- [Release 0.2 results](docs/release-0.2.md) and [adversarial QA votes](docs/review.md) cover the previous release.
 - [Baseline evaluation report](docs/evaluation.md) defines the measured denominators and explains failures. [Machine-readable results](evaluation/results.json) include source hashes.
 - [Limitations, security and roadmap](docs/operations.md) explains support boundaries and follow-up work.
 - [Study guide](docs/questions.md) and [separate answers](docs/answers.md) build from tracing one value to redesigning the system.

@@ -22,10 +22,11 @@ def compile_workbook(
     source: str | Identity | None = None,
     strategies: Sequence[Strategy] = DEFAULT,
     limits: Limits = Limits(),
+    strict_layout: bool = False,
 ) -> Compilation:
     issues: list[Finding] = []
     raw = ingest(Path(path), issues, limits)
-    parsed = parse(raw, issues, strategies, limits)
+    parsed = parse(raw, issues, strategies, limits, strict_layout=strict_layout)
     datasets = []
     used = set()
     for table in parsed.tables:

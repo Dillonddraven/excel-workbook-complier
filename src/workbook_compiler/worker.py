@@ -34,7 +34,11 @@ class Budget:
 
 
 def bounded_audit(
-    path: Path, schema: Path | None = None, *, budget: Budget = Budget()
+    path: Path,
+    schema: Path | None = None,
+    *,
+    budget: Budget = Budget(),
+    strict_layout: bool = False,
 ) -> tuple[str, bool]:
     """Run the installed package with private scratch space, no inherited stdin or secrets."""
     if os.name != "posix":
@@ -49,6 +53,7 @@ def bounded_audit(
         str(budget.cpu_seconds),
         str(budget.output_bytes),
         str(budget.memory_bytes),
+        "1" if strict_layout else "0",
     ]
     with (
         tempfile.TemporaryDirectory(prefix="uwc-") as tmp,
@@ -94,7 +99,7 @@ def bounded_audit(
 def _worker() -> int:
     import resource
 
-    path, schema, cpu, output, memory = sys.argv[1:]
+    path, schema, cpu, output, memory, strict = sys.argv[1:]
     ceilings = {
         resource.RLIMIT_CPU: int(cpu),
         resource.RLIMIT_FSIZE: int(output),
@@ -111,7 +116,9 @@ def _worker() -> int:
         return 4
     try:
         res = compile_workbook(
-            Path(path), schema=Schema.load(Path(schema)) if schema else None
+            Path(path),
+            schema=Schema.load(Path(schema)) if schema else None,
+            strict_layout=strict == "1",
         )
         data = audit(res).encode("utf-8")
         if len(data) > int(output):
