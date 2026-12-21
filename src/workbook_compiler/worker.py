@@ -1,0 +1,129 @@
+"""Bounded POSIX subprocess. The worker sends only an audit JSON document."""
+
+import math
+import os
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from .compiler import compile_workbook
+from .ingest import InputError
+from .outputs import audit
+from .schema import Schema
+
+
+@dataclass(frozen=True)
+class Budget:
+    seconds: float = 30
+    cpu_seconds: int = 20
+    output_bytes: int = 64_000_000
+    memory_bytes: int = 768_000_000
+
+    def __post_init__(self) -> None:
+        if (
+            not math.isfinite(self.seconds)
+            or self.seconds <= 0
+            or any(
+                type(v) is not int or v < 1
+                for v in (self.cpu_seconds, self.output_bytes, self.memory_bytes)
+            )
+        ):
+            raise ValueError("Resource limits must be positive and finite")
+
+
+def bounded_audit(
+    path: Path, schema: Path | None = None, *, budget: Budget = Budget()
+) -> tuple[str, bool]:
+    """Run the installed package with private scratch space, no inherited stdin or secrets."""
+    if os.name != "posix":
+        raise InputError("The bounded worker requires POSIX")
+    cmd = [
+        sys.executable,
+        "-I",
+        "-m",
+        "workbook_compiler.worker",
+        str(path.resolve()),
+        str(schema.resolve()) if schema else "",
+        str(budget.cpu_seconds),
+        str(budget.output_bytes),
+        str(budget.memory_bytes),
+    ]
+    with (
+        tempfile.TemporaryDirectory(prefix="uwc-") as tmp,
+        tempfile.TemporaryFile(dir=tmp) as result,
+    ):
+        try:
+            run = subprocess.run(
+                cmd,
+                cwd=tmp,
+                env={
+                    "TMPDIR": tmp,
+                    "OPENBLAS_NUM_THREADS": "1",
+                    "OMP_NUM_THREADS": "1",
+                },
+                stdin=subprocess.DEVNULL,
+                stdout=result,
+                stderr=subprocess.DEVNULL,
+                timeout=budget.seconds,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise InputError("Worker wall time exceeded") from exc
+        if run.returncode not in (0, 10):
+            reason = {
+                2: "input or schema rejected",
+                3: "output budget exceeded",
+                4: "resource setup failed",
+                5: "memory exhausted",
+            }
+            raise InputError(
+                "Worker "
+                + reason.get(
+                    run.returncode, f"failed or hit resource limit ({run.returncode})"
+                )
+            )
+        result.seek(0)
+        data = result.read(budget.output_bytes + 1)
+        if not data or len(data) > budget.output_bytes:
+            raise InputError("Invalid worker output size")
+        return data.decode("utf-8"), run.returncode == 0
+
+
+def _worker() -> int:
+    import resource
+
+    path, schema, cpu, output, memory = sys.argv[1:]
+    ceilings = {
+        resource.RLIMIT_CPU: int(cpu),
+        resource.RLIMIT_FSIZE: int(output),
+        resource.RLIMIT_CORE: 0,
+    }
+    if sys.platform.startswith("linux"):
+        ceilings[resource.RLIMIT_AS] = int(memory)
+    try:
+        for key, value in ceilings.items():
+            hard = resource.getrlimit(key)[1]
+            cap = value if hard == resource.RLIM_INFINITY else min(value, hard)
+            resource.setrlimit(key, (cap, cap))
+    except (ValueError, OSError):
+        return 4
+    try:
+        res = compile_workbook(
+            Path(path), schema=Schema.load(Path(schema)) if schema else None
+        )
+        data = audit(res).encode("utf-8")
+        if len(data) > int(output):
+            return 3
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+        return 0 if res.valid else 10
+    except MemoryError:
+        return 5
+    except (ValueError, OSError, KeyError, TypeError):
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(_worker())

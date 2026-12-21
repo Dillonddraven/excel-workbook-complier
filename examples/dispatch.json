@@ -1,0 +1,8 @@
+{
+  "name":"stock","version":"1",
+  "fields":[
+    {"name":"sku","kind":"text","aliases":["Item ID"],"unique":true},
+    {"name":"opening","kind":"number","aliases":["Stock / Open"]},
+    {"name":"closing","kind":"number","aliases":["Stock / Close"]}
+  ]
+}

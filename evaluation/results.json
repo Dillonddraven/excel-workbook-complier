@@ -1,0 +1,238 @@
+{
+  "environment": {
+    "python": "3.12.13",
+    "os": "Darwin",
+    "machine": "arm64",
+    "openpyxl": "3.1.5",
+    "defusedxml": "0.7.1"
+  },
+  "counts": {
+    "correct_body": 49,
+    "correct_position": 49,
+    "emitted": 61,
+    "exact_headers": 8,
+    "expected_body": 55,
+    "files": 8,
+    "files_exact_bounds": 7,
+    "files_valid": 7,
+    "mapping_correct": 15,
+    "mapping_emitted": 15,
+    "mapping_expected": 18,
+    "occupied": 88,
+    "preserved": 88,
+    "raw_extracted": 88,
+    "resolvable": 61,
+    "tables_correct": 9,
+    "tables_detected": 10,
+    "tables_expected": 9
+  },
+  "findings": {
+    "ambiguous_mapping": 1,
+    "ambiguous_orientation": 1,
+    "duplicate_header": 1,
+    "formula_uncached": 1,
+    "outside_tables": 1,
+    "total_matches": 1,
+    "unchecked_total": 1,
+    "unmapped_field": 12
+  },
+  "timing": {
+    "warm_runs": 120,
+    "median_ms": 0.485,
+    "p95_ms": 0.642,
+    "files_per_second": 1972.6
+  },
+  "cases": {
+    "parcel": {
+      "extra_tables": [],
+      "missing_tables": [],
+      "headers": [],
+      "mapping_errors": [],
+      "findings": [
+        [
+          "formula_uncached",
+          "Source!E7"
+        ],
+        [
+          "ambiguous_orientation",
+          "Source!H4"
+        ],
+        [
+          "total_matches",
+          "Source!D7"
+        ],
+        [
+          "unchecked_total",
+          "Source!E7"
+        ],
+        [
+          "unmapped_field",
+          "Source!H4:I5"
+        ]
+      ]
+    },
+    "reservoir": {
+      "extra_tables": [],
+      "missing_tables": [],
+      "headers": [],
+      "mapping_errors": [],
+      "findings": [
+        [
+          "outside_tables",
+          "Source"
+        ]
+      ]
+    },
+    "roster": {
+      "extra_tables": [],
+      "missing_tables": [],
+      "headers": [],
+      "mapping_errors": [],
+      "findings": []
+    },
+    "events": {
+      "extra_tables": [],
+      "missing_tables": [],
+      "headers": [],
+      "mapping_errors": [],
+      "findings": [
+        [
+          "unmapped_field",
+          "Source!A1:B3"
+        ],
+        [
+          "unmapped_field",
+          "Source!A6:B8"
+        ]
+      ]
+    },
+    "notes": {
+      "extra_tables": [
+        "A1:B3"
+      ],
+      "missing_tables": [],
+      "headers": [],
+      "mapping_errors": [],
+      "findings": [
+        [
+          "unmapped_field",
+          "Source!A1:B3"
+        ],
+        [
+          "unmapped_field",
+          "Source!A1:B3"
+        ]
+      ]
+    },
+    "panels": {
+      "extra_tables": [],
+      "missing_tables": [],
+      "headers": [
+        {
+          "bounds": "B2:D5",
+          "observed": [
+            "Panel",
+            "Tag",
+            "Q1",
+            "Q2"
+          ],
+          "expected": [
+            "Panel / Tag",
+            "V / Voltage",
+            "A / Current"
+          ]
+        }
+      ],
+      "mapping_errors": [
+        [
+          "missing",
+          "B2:D5",
+          0,
+          "code"
+        ],
+        [
+          "missing",
+          "B2:D5",
+          1,
+          "volts"
+        ],
+        [
+          "missing",
+          "B2:D5",
+          2,
+          "amps"
+        ]
+      ],
+      "findings": [
+        [
+          "unmapped_field",
+          "Source!B2:D5"
+        ],
+        [
+          "unmapped_field",
+          "Source!B2:D5"
+        ],
+        [
+          "unmapped_field",
+          "Source!B2:D5"
+        ],
+        [
+          "unmapped_field",
+          "Source!B2:D5"
+        ]
+      ]
+    },
+    "batches": {
+      "extra_tables": [],
+      "missing_tables": [],
+      "headers": [],
+      "mapping_errors": [],
+      "findings": [
+        [
+          "unmapped_field",
+          "Source!B2:D5"
+        ]
+      ]
+    },
+    "returns": {
+      "extra_tables": [],
+      "missing_tables": [],
+      "headers": [],
+      "mapping_errors": [],
+      "findings": [
+        [
+          "duplicate_header",
+          "Source!A2:C4"
+        ],
+        [
+          "ambiguous_mapping",
+          "Source!A2:C4"
+        ],
+        [
+          "unmapped_field",
+          "Source!A2:C4"
+        ],
+        [
+          "unmapped_field",
+          "Source!A2:C4"
+        ]
+      ]
+    }
+  },
+  "source_hashes": {
+    "src/workbook_compiler/__init__.py": "67649c8e88f3437d1388133ba972bf0845e6b46df35737ecc997911ffc891256",
+    "src/workbook_compiler/cli.py": "ca78dea44f9f4d1a860559a5491c9dd49c69b00c4ec8da9b089438911199f70c",
+    "src/workbook_compiler/compiler.py": "2becd13fb23a04e252790fd5995de5c83a73cd5ea885c07cf9d751f548b8e041",
+    "src/workbook_compiler/extensions/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/workbook_compiler/extensions/finance.py": "27fd027f57e51e2966cef9765d41f3fac201b943ba00d3b7e11a116bdcd6203d",
+    "src/workbook_compiler/ingest.py": "31b3aa7993e09f974c20ac090e3ee928bcc533baaa654820902646df8a4e2cad",
+    "src/workbook_compiler/model.py": "c40351effee3afcb9d329b335069a7d0c6957a0c419a93de9db9c9e8ca773ae1",
+    "src/workbook_compiler/normalize.py": "284dadf69b188e625c9a953a27bfec6ad1246f3b0d88213536f6248d59372ae7",
+    "src/workbook_compiler/outputs.py": "cd66f55ae590610a831c6dc560e5538a2f5825bb67f0414326ce648191bc6878",
+    "src/workbook_compiler/registry.py": "2f3a625c247ee2a79b38e5e625f1d1f952b9f3ea59070be254dca7282a5770d8",
+    "src/workbook_compiler/schema.py": "e564d5dea7a2ce7fd0cf89a6582b9064d004afd4bff24aa037859d27fe4d24b3",
+    "src/workbook_compiler/semantics.py": "2c8c3cb95ac792adde43caf7d34bee49cc122165292bad40cd826e16393b6f15",
+    "src/workbook_compiler/structure.py": "d3cff4bd30971e230c305fc7f5c379b19b89d8e4f0f9fd3c18a56b9acc7a1b1e",
+    "src/workbook_compiler/validate.py": "7b2ed9bea1e5762e165408181535d8e0dfe668e4034bae125bc1ea1da4f631d0"
+  }
+}

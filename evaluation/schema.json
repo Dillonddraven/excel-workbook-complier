@@ -1,0 +1,13 @@
+{
+  "name":"evaluation","version":"1",
+  "fields":[
+    {"name":"code","kind":"text","aliases":["Barcode","Sensor","Badge","Panel / Tag"],"required":false},
+    {"name":"count","kind":"number","aliases":["Pieces","Present","Shifts"],"required":false},
+    {"name":"weight","kind":"number","aliases":["Mass (kg)"],"required":false},
+    {"name":"enabled","kind":"boolean","aliases":["Active"],"required":false},
+    {"name":"depth","kind":"number","aliases":["Morning / Depth"],"required":false},
+    {"name":"temperature","kind":"number","aliases":["Morning / Temp"],"required":false},
+    {"name":"volts","kind":"number","aliases":["V / Voltage"],"required":false},
+    {"name":"amps","kind":"number","aliases":["A / Current"],"required":false}
+  ]
+}

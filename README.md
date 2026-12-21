@@ -1,0 +1,95 @@
+# Universal Workbook Compiler
+
+Local Python library and CLI for turning supported XLSX sheets into inspectable tables, typed records and review findings. Version 0.2.1 is a prototype. It works offline after installation. No external API, Excel installation or model is required.
+
+## Try it
+
+Use Python 3.11 or newer. The commands below start at the directory containing this README. On this Mac use `/opt/homebrew/bin/python3.12` in place of `python3.12` if needed. The system Python 3.9 is too old.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev,pandas]'
+python examples/demo.py
+python examples/approval.py
+uwc fixtures/dev/dispatch.xlsx --bounded --timeout 30 --output demo-output/bounded.json
+uwc fixtures/dev/dispatch.xlsx --output demo-output/full.json --csv-dir demo-output/tables
+python -m pytest -q
+python -m mypy src
+python -m ruff check .
+python -m evaluation.run
+```
+
+For just the library and CLI use `python -m pip install .`. The demo uses only core dependencies. It creates `demo-output/audit.json`, three CSV files and an in-memory SQLite database. It prints the closing quantity, its original address and four review warnings. The output folder is disposable. Install the optional pandas extra to enable `dataframe`.
+
+For input from other people, use the optional POSIX `--bounded` audit worker. This starts an isolated Python interpreter in a private temporary directory. It limits wall time, CPU time and audit output size. Only Linux applies an address-space ceiling. It inherits the caller's user and filesystem privileges. Use stronger OS isolation for an upload service. This mode supports one optional schema file and JSON output only.
+
+The CLI emits JSON to stdout by default. Add `--schema path/to/schema.json` for **one contract applied to every detected table**. Use a Python selector for heterogeneous workbooks. Exit status 0 means no error findings. Status 1 means a compilation with validation errors was still exported. Status 2 means input, configuration, argument or I/O failure. Check warnings even after a successful exit. Use a fresh output directory per run, as the CLI replaces matching filenames and leaves unrelated files in place. The CLI checks for collisions with the workbook, schema and other destinations before publishing. It replaces each file atomically. Multiple files do not share one transaction.
+
+## Read a value and inspect the evidence
+
+```python
+from pathlib import Path
+from workbook_compiler import Schema, compile_workbook
+
+stock = Schema.load(Path("examples/dispatch.json"))
+result = compile_workbook(
+    "fixtures/dev/dispatch.xlsx",
+    schema=lambda t: stock if any(c.label == "Stock / Open" for c in t.columns) else None,
+)
+for finding in result.findings:
+    print(finding.severity, finding.code, finding.location)
+value = result.normalized[0].records[0]["closing"]
+assert value.value == 5
+assert result.raw.lookup(value.ref).lexical == "5"
+print(result.raw.sha256, value.ref.sheet, value.ref.cell)  # Dispatch D4
+```
+
+For a two-row or two-column table, check `ambiguous_orientation` before using the records. If you already know the orientation, import `Labels` from `workbook_compiler.structure` and pass `strategies=(Labels(),)` for a header row or `strategies=(Labels(True),)` for a header column.
+
+Inspect `result.parsed.tables` for ranked layout proposals, header paths, original row roles and inferred column profiles. `result.parsed.metadata` holds occupied cells outside parsed tables. `result.parsed.relationships` lists candidate equal identifier domains. There are no automatic joins. The source file remains the authoritative archive.
+
+## Apply and approve a mapping
+
+A schema is a named, versioned sequence of fields. Each field has a canonical identifier, an expected kind and optional aliases, uniqueness, unit and currency constraints. Supported kinds are `text`, `number`, `boolean`, `date`, `time` and `duration`. Fields are required by default. `required=false` permits absence and null values. A numeric field can specify `"total_tolerance": "0.01"` for absolute reconciliation tolerance in the stored units. Exact equality is the default. Each subtotal uses the units and currencies in its own group. A grand total across mixed units remains unchecked. Matching folds case and separators, retaining currency and percent markers. A hierarchical label uses the entire path joined by ` / `. Canonical matches are one-to-one. Unknown columns remain available under generated keys. Ambiguity and drift produce errors. Values retain source types, scale and units.
+
+```python
+from pathlib import Path
+from workbook_compiler import Registry, compile_workbook
+from workbook_compiler.extensions.finance import STATEMENT
+
+path = Path("fixtures/dev/statement.xlsx")
+first = compile_workbook(path, schema=STATEMENT)
+table, = first.parsed.tables
+print([(i, c.label, c.profile) for i, c in enumerate(table.columns)])
+# After checking both columns, persist the complete approved mapping.
+registry = Registry(Path("demo-output/approvals.sqlite"))
+registry.approve("sample-ledger", table, STATEMENT, {"line_item": 0, "amount": 1})
+options = dict(schema=STATEMENT, registry=registry, source="sample-ledger")
+assert compile_workbook(path, **options).valid
+changed = compile_workbook("fixtures/dev/statement-v2.xlsx", **options)
+assert any(f.code == "schema_drift" for f in changed.findings)
+assert not changed.normalized[0].bindings
+```
+
+Run the demo first to create the directory. The caller supplies a stable identity per dataset, such as a trusted feed name. For multiple tables pass `source=lambda t: ...` with unique identities per schema. Approval indexes are zero-based in parsed column order. Each approval appends a revision, and the newest binding set takes effect atomically. Inspect `registry.history("sample-ledger", "statement")` for the ordered decisions. Pass `reviewer`, `rationale` and `expected_revision` to `approve` to document review and reject stale updates. Use revision 0 for an initial approval. A stale write raises `workbook_compiler.registry.ApprovalConflict`. Review the new signature before retrying. Compiled datasets record the applied source identity and revision. Opening a v0.1 database migrates the existing approvals to revision 1 and archives its old table. Back up the database first and avoid running different versions against the same file. Omitted fields remain unbound. On drift inspect the new headers, types and units before approving again. Never derive approval authority from uploaded contents.
+
+## Choose an output
+
+|Function in `workbook_compiler.outputs`|Result and trade-off|
+|---|---|
+|`audit(result)`|Versioned JSON string containing raw, parsed, normalized and findings. Decimal and duration values become strings, dates and times use ISO text, and the kind and original lexical representation disambiguate values.|
+|`write_csv(dataset, Path(...))`|Quoted UTF-8 values only. Blanks and empty text can coincide. Dangerous formula-like text receives an apostrophe prefix.|
+|`dataframe(dataset)`|Optional pandas DataFrame with object columns, preserving Python Decimal values.|
+|`write_sqlite(result, connection)`|Append one observation per record and field to a fixed table, including digest, location, row role, kind and JSON scalar. Caller controls transactions and deduplication.|
+
+All row projections include totals. Filter using `dataset.roles` before aggregating. Check `result.valid` and review findings before loading downstream tables. Warnings can indicate a provisional orientation or an unverified formula. Validation alone cannot certify that an inferred structure is correct.
+
+## Learn and reproduce
+
+- [Architecture, contracts and decisions](docs/architecture.md) includes a sequence diagram, extension example and debugging walkthrough.
+- [Release 0.2 results](docs/release-0.2.md) and [adversarial QA votes](docs/review.md) cover the latest changes.
+- [Baseline evaluation report](docs/evaluation.md) defines the measured denominators and explains failures. [Machine-readable results](evaluation/results.json) include source hashes.
+- [Limitations, security and roadmap](docs/operations.md) explains support boundaries and follow-up work.
+- [Study guide](docs/questions.md) and [separate answers](docs/answers.md) build from tracing one value to redesigning the system.
+- [Synthetic development generator](tests/synthetic.py) can recreate development inputs with `python -m tests.synthetic`. Pytest never reads the held-out corpus. Leave the frozen evaluation inputs intact for reproducible scoring.

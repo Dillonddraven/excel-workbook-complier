@@ -1,0 +1,255 @@
+{
+  "directories": {
+    "cells": {
+      "B3": "Badge",
+      "C3": "Department",
+      "B4": "Dan",
+      "C4": "Support",
+      "B5": "Anna",
+      "C5": "Labs",
+      "B6": "Lee",
+      "C6": "Field"
+    },
+    "tables": [
+      [
+        "B3:C6",
+        [
+          "Badge",
+          "Department"
+        ],
+        [
+          "code",
+          ""
+        ],
+        [
+          "B4 C4",
+          "B5 C5",
+          "B6 C6"
+        ]
+      ]
+    ],
+    "sha256": "bb2b3d8545ce8bc845fe0b3b095b743f217aea326431de72319a9ce7a5ee9ac2"
+  },
+  "scales": {
+    "cells": {
+      "C2": "Sensor",
+      "D2": "Mass (kg)",
+      "E2": "Pieces",
+      "C3": "G-40",
+      "D3": 12.5,
+      "E3": 8,
+      "C4": "G-41",
+      "D4": 5.5,
+      "E4": 3,
+      "C5": "Subtotal",
+      "D5": 18,
+      "E5": 11,
+      "C6": "G-70",
+      "D6": 8,
+      "E6": 4,
+      "C7": "Total",
+      "D7": 26,
+      "E7": 15
+    },
+    "tables": [
+      [
+        "C2:E7",
+        [
+          "Sensor",
+          "Mass (kg)",
+          "Pieces"
+        ],
+        [
+          "code",
+          "weight",
+          "count"
+        ],
+        [
+          "C3 D3 E3",
+          "C4 D4 E4",
+          "C5 D5 E5",
+          "C6 D6 E6",
+          "C7 D7 E7"
+        ]
+      ]
+    ],
+    "sha256": "4577d6e3547b59f8c3dc6dd79990a068448560ec17a2c7c8ab6b5df7dfc13939"
+  },
+  "registrations": {
+    "cells": {
+      "A1": "North building",
+      "B2": "Badge",
+      "C2": "Active",
+      "B3": "A14",
+      "C3": false,
+      "B4": "A19",
+      "C4": true,
+      "B5": "B62",
+      "C5": true
+    },
+    "tables": [
+      [
+        "B2:C5",
+        [
+          "Badge",
+          "Active"
+        ],
+        [
+          "code",
+          "enabled"
+        ],
+        [
+          "B3 C3",
+          "B4 C4",
+          "B5 C5"
+        ]
+      ]
+    ],
+    "sha256": "cee3fada123a697876aace8995108800204efa3cd6640b7e37ab072f6fc6055b"
+  },
+  "signals": {
+    "cells": {
+      "A1": "Sensor",
+      "B1": "Day",
+      "C1": "Day",
+      "A2": "Serial",
+      "B2": "Minimum",
+      "C2": "Maximum",
+      "A3": "L03",
+      "B3": 3,
+      "C3": 6,
+      "A4": "L19",
+      "B4": 0,
+      "C4": 8
+    },
+    "tables": [
+      [
+        "A1:C4",
+        [
+          "Sensor / Serial",
+          "Day / Minimum",
+          "Day / Maximum"
+        ],
+        [
+          "",
+          "",
+          ""
+        ],
+        [
+          "A3 B3 C3",
+          "A4 B4 C4"
+        ]
+      ]
+    ],
+    "sha256": "63827da1218eec05319d69eb449d6efb46518d10bcd57012075b85468164e339"
+  },
+  "receipt": {
+    "cells": {
+      "C4": "Issued on",
+      "D4": "Friday",
+      "C5": "Signed by",
+      "D5": "Alex",
+      "C6": "Checked by",
+      "D6": "Lee"
+    },
+    "tables": [],
+    "sha256": "e7d6b8502ed0cb6d0d074179a7a392cfef38f541f20556ae2209b12c7f7f6634"
+  },
+  "two_lists": {
+    "cells": {
+      "A1": "Badge",
+      "B1": "Shifts",
+      "D1": "Barcode",
+      "E1": "Pieces",
+      "A2": "XY",
+      "B2": 2,
+      "D2": "B0",
+      "E2": 6,
+      "A3": "XZ",
+      "B3": 5,
+      "D3": "B1",
+      "E3": 0
+    },
+    "tables": [
+      [
+        "A1:B3",
+        [
+          "Badge",
+          "Shifts"
+        ],
+        [
+          "code",
+          "count"
+        ],
+        [
+          "A2 B2",
+          "A3 B3"
+        ]
+      ],
+      [
+        "D1:E3",
+        [
+          "Barcode",
+          "Pieces"
+        ],
+        [
+          "code",
+          "count"
+        ],
+        [
+          "D2 E2",
+          "D3 E3"
+        ]
+      ]
+    ],
+    "sha256": "7ddc6a1fee5fc69e1d3d3f6750d4f9dbfc91c442f2d9833b1b29fa4a305c50f4"
+  },
+  "small_map": {
+    "cells": {
+      "A1": "Region",
+      "B1": "Central",
+      "A2": "Owner",
+      "B2": "Kim",
+      "A3": "Status",
+      "B3": "Active"
+    },
+    "tables": [],
+    "sha256": "7ddf125333f648e4e3b4fdb818f5e7bfeb9dc11957ba3a455e72b29c93b32182"
+  },
+  "sessions": {
+    "cells": {
+      "B4": "Badge",
+      "C4": "P-11",
+      "D4": "P-12",
+      "E4": "P-13",
+      "B5": "Shifts",
+      "C5": 1,
+      "E5": 7,
+      "B6": "Active",
+      "C6": true,
+      "D6": false,
+      "E6": true
+    },
+    "tables": [
+      [
+        "B4:E6",
+        [
+          "Badge",
+          "Shifts",
+          "Active"
+        ],
+        [
+          "code",
+          "count",
+          "enabled"
+        ],
+        [
+          "C4 C5 C6",
+          "D4 D5 D6",
+          "E4 E5 E6"
+        ]
+      ]
+    ],
+    "sha256": "61eebf150ac356a45490d117611c0d91855beda10002215fedf0fb85ba3e032c"
+  }
+}

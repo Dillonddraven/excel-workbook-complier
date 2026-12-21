@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-workbook-compiler"
+version = "0.2.1"
+requires-python = ">=3.11"
+dependencies = ["openpyxl>=3.1.5,<4", "defusedxml>=0.7.1,<1"]
+
+[project.optional-dependencies]
+pandas = ["pandas>=2.2,<4"]
+dev = ["pytest>=8,<10", "ruff", "mypy", "types-openpyxl"]
+
+[project.scripts]
+uwc = "workbook_compiler.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+[tool.mypy]
+check_untyped_defs = true
+ignore_missing_imports = true
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
