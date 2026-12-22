@@ -11,3 +11,5 @@
 !src/report_compiler/
 !src/report_compiler/*.py
 !src/report_compiler/report.css
+!src/flow_compiler/
+!src/flow_compiler/*.py

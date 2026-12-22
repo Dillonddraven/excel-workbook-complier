@@ -54,7 +54,7 @@ For C occupied cells, G admitted grid and merge positions and F schema fields, g
 With Docker running in Linux container mode, build the image once and run it on a local workbook. Use a new output path because shell redirection truncates existing files.
 
 ```sh
-docker build -t uwc-local:0.8.0 .
+docker build -t uwc-local:0.9.0 .
 scripts/isolated-audit fixtures/dev/mixed.xlsx > isolated.json
 python -m evaluation.check_container
 ```

@@ -28,3 +28,7 @@ local-data/
 *.pbix
 *.pbit
 *.docx
+
+# Local workflow plans may include internal resource identifiers and addresses.
+*.flow.json
+*.event.json

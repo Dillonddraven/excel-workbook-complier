@@ -4,7 +4,9 @@
 
 Turn XLSX and read-only XLSM workbooks into typed records, CSV files and a JSON audit with a source cell for every value. The `uwc` command and Python library run offline after installation. Excel is optional.
 
-Version 0.8.0 adds a [report compiler](docs/report-compiler.md) for models and a [workbook selection guide](docs/workbook-selection.md) covering sheet filters, signed shocks, banner dates and summary fields.
+Version 0.9.0 adds [Power Automate draft generation](docs/flow-compiler.md). The optional `uwf` CLI lets an agent propose an attachment intake or pipeline workflow and surface guardrail questions. A local operator reviews each export. The CLI never deploys or enables a flow.
+
+Version 0.8.0 introduced a [report compiler](docs/report-compiler.md) for models and a [workbook selection guide](docs/workbook-selection.md) covering sheet filters, signed shocks, banner dates and summary fields.
 
 Version 0.7.0 introduced an offline [financial review dashboard](docs/report.md). Trace a payment to its inputs, spot formula changes, check financial identities and compare the effects of different scenarios. [Download the demo and walkthrough](https://github.com/Dillonddraven/excel-workbook-complier/releases/tag/v0.7.0).
 
@@ -26,6 +28,16 @@ uwc input.xlsx --strict-layout --bounded --output review.json
 ```
 
 Exit code 1 means the audit contains errors. Inspect `findings` and `parsed.deferred` before loading any records. The bounded worker requires POSIX. For unfamiliar files see [container isolation](docs/operations.md#isolated-audits).
+
+## Prepare a Power Automate draft
+
+```sh
+python -m pip install '.[flows]'
+uwf init mail-pipeline --out intake.flow.json
+uwf check intake.flow.json
+```
+
+Use `mail` to store Outlook attachments in SharePoint, `pipeline` for a manual Azure Data Factory start, `scheduled` for a recurring start or `mail-pipeline` for a start after successful saves. The owner can supply private configuration at export. See the [operator and agent guide](docs/flow-compiler.md) for synthetic simulations, prompted overrides and the Dataverse draft format.
 
 ## Build a themed PDF and HTML report
 
